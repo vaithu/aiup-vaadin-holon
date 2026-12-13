@@ -86,6 +86,9 @@ Every requirement must pass these checks before finalizing:
 - **Ambiguous requirement from user**: Rewrite it as a measurable requirement and ask the user to confirm the threshold
 - **Conflicting requirements**: Flag the conflict explicitly (e.g., "FR-003 requires real-time sync but C-002 limits to
   batch processing") and ask the user to resolve
+- **Unresolved ambiguity or conflict**: Record it with `/open-questions` in
+  `docs/open_questions.md`; do not present a proposed threshold or interpretation
+  as approved while it remains unanswered.
 - **Missing stakeholder roles**: Default to generic roles (User, Admin, System) and note them for user review
 
 > **Format survives error recovery.** Ambiguity, conflict, and provisional

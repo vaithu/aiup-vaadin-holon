@@ -17,22 +17,32 @@ code.
 | Requirements | Inception | `/requirements` | `docs/requirements.md` — functional (`FR-NNN`), non-functional (`NFR-NNN`), constraints (`CON-NNN`) |
 | Entity Model | Elaboration | `/entity-model` | `docs/entity_model.md` — Mermaid ER diagram + attribute tables |
 | Use Case Diagram | Elaboration | `/use-case-diagram` | `docs/use_cases.puml` — actors and use cases in PlantUML |
+| Business Process | Elaboration | `/business-process [BP-XXX]` | `docs/processes/BP-NNN-*.bpmn` — BPMN 2.0 process models connecting use cases into end-to-end journeys |
 | Architecture Views | Elaboration | `/architecture-views` | `docs/architecture/` — the 4+1 views (logical, process, development, physical, scenarios) plus an index |
 | Use Case Spec | Construction | `/use-case-spec UC-XXX` | `docs/use_cases/UC-NNN-*.md` — flows, business rules (`BR-NNN`), a `Status:` line |
 | Business Rules | Construction | `/business-rules` | `docs/business_rules.md` — the shared `GR-NNN` catalogue |
 | Test Case | Construction | `/test-case UC-XXX UC-YYY` | `docs/test_cases/TC-NNN-*.md` — one journey chaining several use cases |
-| ADR | Any | `/adr "<decision>"` | `docs/adr/ADR-NNN-*.md` — one immutable decision record |
+| ADR | Any | `/adr "<decision>"` | `docs/architecture/adr/ADR-NNN-*.md` — one immutable decision record, optionally linked to an `NFR-`/`C-` requirement |
+| Open Questions | Any | `/open-questions [OQ-NNN]` | `docs/open_questions.md` — unresolved decisions, explicit assumptions, and recorded resolutions |
+| Spec Review | Any | `/spec-review [UC-XXX\|TC-XXX]` | Nothing — a read-only report checking that `docs/` agrees with itself |
+| Acceptance Protocol | Transition | `/acceptance-protocol` | `docs/acceptance/<round>.md` — a UAT checklist; proposes use cases for `Done` on close |
+| Release Notes | Transition | `/release-notes <version>` | `docs/release-notes.md` — user-facing notes from the specifications, not commit messages |
+| User Guide | Transition | `/user-guide [actor\|UC-XXX\|all]` | `docs/user_guide/` — one chapter per actor, one task section per `Tested`/`Done` use case |
+| Next | Any | `/next` | Nothing — a read-only report naming the next command and why |
 | Reverse Engineer | Any | `/reverse-engineer` | All of the above, recovered from a codebase that already exists |
 
 ## Order
 
 ```
 /requirements ──→ /entity-model ──→ /use-case-diagram ──→ /use-case-spec UC-XXX
-                        │                                        │
-                        └──→ /architecture-views                 ├──→ /business-rules
-                                                                 └──→ /test-case UC-XXX …
+                        │                   │                     │
+                        │                   └──→ /business-process├──→ /business-rules
+                        └──→ /architecture-views                  ├──→ /test-case UC-XXX …
+                                                                   └──→ /spec-review UC-XXX
 
-/adr and /reverse-engineer run at any point.
+/spec-review UC-XXX|TC-XXX|(none) ──→ /acceptance-protocol (Transition) ──→ /release-notes <version> ──→ /user-guide
+
+/open-questions, /adr, /next and /reverse-engineer run at any point.
 ```
 
 Each skill opens with a `## Prerequisites` guard clause: if an input artifact is
@@ -75,7 +85,8 @@ deleting a flow from the document to make the check pass is not.
 | `TC` | project | `test_cases/` |
 | `BR` | **owned by one use case** | that use case's spec |
 | `GR` | shared, no single owner | `business_rules.md` |
-| `ADR` | project, immutable | `adr/` |
+| `BP` | project | `processes/` |
+| `ADR` | project, immutable | `architecture/adr/` |
 
 All are project-unique. A `BR` belongs to the use case that declares it; a rule
 two use cases share has no owner, which is why `GR` exists as a second
@@ -106,7 +117,7 @@ documents are still ordinary Markdown.
 Then confirm the skills are present:
 
 ```sh
-/help    # the nine skills above should be listed
+/help    # the sixteen skills above should be listed
 ```
 
 ## License

@@ -82,6 +82,7 @@ Do **not** write one for:
 **Date:** 2026-09-14
 **Affects:** Development View, Use Case View
 **Amends:** —
+**Requirements:** NFR-003, C-002 *(the NFR/constraint ids this decision serves — see below; omit when `docs/requirements.md` does not exist yet)*
 
 ## Context
 
@@ -109,12 +110,42 @@ The header fields:
 
 | Field | Means |
 |---|---|
-| `Status` | `Proposed`, `Accepted`, `Superseded by ADR-NNN`, `Deprecated` |
-| `Date` | when it was accepted, ISO format |
+| `Status` | `Proposed`, `Accepted`, `Superseded by ADR-NNN`, `Deprecated`, `Rejected` |
+| `Date` | when it was last changed status, ISO format |
 | `Affects` | which views this constrains — so a change to a view can find its ADRs |
 | `Amends` | the earlier ADR this refines without replacing, or `—` |
+| `Requirements` | the `NFR-NNN` / `C-NNN` ids this decision serves — see "Linking a requirement" below |
 
 A full worked example is in [references/example.md](references/example.md).
+
+### Linking a requirement
+
+An architecture decision is justified by a quality the system must have or a
+constraint it must respect — never by taste. Those are the non-functional
+requirements (`NFR-`) and constraints (`C-`) of `docs/requirements.md`. A
+functional requirement alone is not a reason for an ADR: a feature can be built
+in many architectures; the quality or the constraint picks one.
+
+When `docs/requirements.md` exists, every new ADR names at least one `NFR-`/`C-`
+id in its `**Requirements:**` line — propose the rows the decision answers to
+and say why for each; `FR-` ids may follow but never stand alone. When none
+fits, ask the user which quality or constraint drives the decision; when it is
+not in the catalog yet, hand off to `/requirements` to add it with the user's
+own wording, then write the ADR. Never add a requirement yourself, and never
+invent one to fill the line. Projects with no `docs/requirements.md` yet omit
+the line entirely — this mirrors the optional `**Requirements:**` line on use
+cases (`/use-case-spec`).
+
+The link is what keeps a decision from drifting from its reason: when the NFR
+or constraint changes, the ADRs that link it are the ones to revisit, and
+`/spec-review`'s `ADR_UNLINKED`/`ADR_STALE` findings point back here.
+
+**`ADR-003 link NFR-002 C-005`** adds a missing link to an existing ADR of any
+status, `Accepted` included — the fix for `/spec-review`'s `ADR_UNLINKED`
+finding, or for an ADR written before the requirement existed. Check first that
+the ADR's own Context/Decision actually supports the link; if it does not, say
+so instead of adding it. This changes only the `**Requirements:**` line (ids are
+added, never removed) — never the Context, Decision, Consequences, or `Date`.
 
 ## The rule that makes them worth keeping
 
@@ -171,40 +202,73 @@ ADRs.
 ls docs/architecture/adr/ | tail -1
 ```
 
-**3. Write it — `Context` first, and at length.** The decision is usually one
+**3. When `docs/requirements.md` exists, find the requirements it serves** (see
+"Linking a requirement" above) before drafting — the Context should already be
+written around the quality or constraint, not patched afterward.
+
+**4. Check the accepted ADRs for a conflict.** For each `Accepted` ADR, decide
+whether the new decision contradicts it (both cannot hold), replaces it (same
+question, new answer), or overlaps with it (same area, compatible). A
+contradiction or replacement is resolved before writing: supersede the old one,
+or ask the user which decision stands.
+
+**5. Write it — `Context` first, and at length.** The decision is usually one
 sentence; the forces are the part worth recording. If the Context does not make
 the decision feel difficult, either it is under-written or the decision did not
 need an ADR.
 
-**4. Fill in `Alternatives considered` truthfully.** Including the one that
+**6. Fill in `Alternatives considered` truthfully.** Including the one that
 was nearly chosen, and what would have had to be true for it to win.
 
-**5. Update the view it affects.** The ADR explains; the view states the rule.
+**7. Update the view it affects.** The ADR explains; the view states the rule.
 A decision that never reaches a view is a decision nobody will follow.
 
-**6. Add it to the index table** in `docs/architecture/README.md`.
+**8. Add it to the index table** in `docs/architecture/README.md`.
 
-**7. If it changes an enforced rule**, change the rule in the same commit.
+**9. If it changes an enforced rule**, change the rule in the same commit.
+
+## Listing ADRs
+
+On request ("list the ADRs", "which ADRs depend on NFR-002"), print one table:
+
+```markdown
+| ID      | Decision                                      | Status     | Requirements   | Superseded by |
+|---------|------------------------------------------------|------------|----------------|---------------|
+| ADR-001 | Datastore JDBC instead of JPA for list queries | Accepted   | NFR-001, C-005 |               |
+| ADR-002 | Client-side session storage                    | Superseded | NFR-004        | ADR-008       |
+```
+
+Default to `Proposed` and `Accepted` ADRs; with a requirement id, filter to the
+ADRs whose `**Requirements:**` line names it; with `all`, list every status.
+Below the table, name the ADRs with no `**Requirements:**` line and the ones
+linking a requirement that is now `Rejected`, `Deferred`, or missing from the
+catalog — each is a hand-off to `link` (above) or to `/requirements`. Without
+ADRs, say there are none.
 
 ## Constraints
 
 **Allowed**
 
 - One markdown file per decision at `docs/architecture/adr/ADR-NNN-<slug>.md`.
-- The four header fields, then Context, Decision, Consequences, Alternatives.
-- Links to views, use cases, other ADRs, and to code.
+- The header fields, then Context, Decision, Consequences, Alternatives.
+- Links to views, use cases, `NFR-`/`C-` ids in `docs/requirements.md`, other ADRs, and to code.
+- Adding ids to an existing ADR's `**Requirements:**` line via `link`.
 
 **Banned**
 
-- Editing an accepted ADR other than its `Status` line.
+- Editing an accepted ADR other than its `Status`, `Date`, `Superseded by`, and
+  (by `link` only, additively) `Requirements` lines.
 - Reusing a number.
 - More than one decision per ADR. Two decisions mean two records, so that one
   can be superseded without the other.
 - An ADR with no alternatives. If there was no alternative, there was no
   decision.
+- An ADR with no `NFR-`/`C-` id in `**Requirements:**` when `docs/requirements.md`
+  exists, or one linking an id that is not in that catalog.
 - Business rules, task lists, or status reports in `adr/`.
 - Deleting a superseded ADR. The record of a decision that was reversed is
   more valuable than one that was not.
+- Editing `docs/requirements.md` from this skill — hand off to `/requirements`.
 
 ## DO NOT
 
@@ -221,3 +285,6 @@ A decision that never reaches a view is a decision nobody will follow.
   corpus trustworthy, and it is the one that gets broken first.
 - **Do not number by date or by feature.** A flat, monotonic integer. Anything
   cleverer breaks the moment two people write one on the same day.
+- **Do not invent the requirement a decision serves.** If no `NFR-`/`C-` row
+  fits, that is a gap in `docs/requirements.md` — hand off to `/requirements`
+  rather than writing a plausible-sounding link.

@@ -35,6 +35,10 @@ Implement the use case `$ARGUMENTS` using the Holon Platform + Vaadin Flow stack
 Read the Constraints section and the Pre-Emit Checklist before writing any code.
 If the Vaadin or JavaDocs MCP servers are configured, consult them for Holon API signatures;
 otherwise rely on the reference documents in this skill's `references/` folder.
+Before implementing behavior, check `docs/open_questions.md` if it exists. If
+an unresolved blocking question affects this use case, pause that behavior,
+record any newly discovered ambiguity with `/open-questions`, and continue
+only with independent work. Do not silently choose an interpretation.
 
 Do **not** create test classes — use the dedicated `datastore-test`, `holon-vaadin-test`,
 and `playwright-test` skills for that.

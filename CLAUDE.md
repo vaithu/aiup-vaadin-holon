@@ -15,10 +15,12 @@ All illustrative code lives inside `SKILL.md` / `references/` files as fenced sn
 ```
 .
 ├── .claude-plugin/marketplace.json          # marketplace manifest
-├── aiup-core/                               # stack-agnostic core (copied verbatim from upstream)
+├── aiup-core/                               # stack-agnostic core methodology and skills
 │   ├── .claude-plugin/plugin.json
 │   ├── .mcp.json                            # context7 only
-│   └── skills/                              # requirements, entity-model, use-case-diagram, use-case-spec, business-rules, test-case, architecture-views, adr, reverse-engineer
+│   ├── agents/
+│   │   └── spec-reviewer.md                 # read-only semantic reviewer (drives /spec-review Part B)
+│   └── skills/                              # requirements, entity-model, use-case-diagram, business-process, use-case-spec, open-questions, business-rules, test-case, architecture-views, adr, spec-review, acceptance-protocol, release-notes, next, user-guide, reverse-engineer
 └── aiup-vaadin-holon/                       # Holon Platform + Vaadin Flow construction plugin
     ├── .claude-plugin/plugin.json
     ├── .mcp.json                            # context7, Vaadin, JavaDocs, Playwright (no jOOQ/Karibu)
@@ -33,6 +35,7 @@ All illustrative code lives inside `SKILL.md` / `references/` files as fenced sn
         ├── flyway-migration/
         ├── implement/                       # /implement UC-XXX
         ├── implement-from-html/             # /implement-from-html <file>
+        ├── specify-from-html/               # /specify-from-html <file> — specs + migrations, no code/tests
         ├── ai-assistant/              # /ai-assistant UC-XXX (free vaadin-ai-core-flow + Holon Datastore)
         ├── traceability-sensors/             # spec ↔ code link, enforced by JUnit
         ├── architecture-rules/               # holon-stack.md enforced by ArchUnit
@@ -77,11 +80,18 @@ only for specs whose status claims completion.
 | Inception    | `/requirements`    | Generate requirements from `docs/vision.md`      |
 | Elaboration  | `/entity-model`    | Create entity model with Mermaid ER diagram      |
 | Elaboration  | `/use-case-diagram`| Generate PlantUML use case diagrams              |
+| Elaboration  | `/business-process`| Model BPMN 2.0 business processes connecting use cases (`docs/processes/BP-NNN-*.bpmn`) |
 | Elaboration  | `/architecture-views` | Write the 4+1 views in `docs/architecture/` + the index |
 | Construction | `/use-case-spec`   | Write detailed use case specifications           |
+| Any          | `/open-questions`  | Track unresolved behavior and assumptions in `docs/open_questions.md` |
 | Construction | `/business-rules`  | Maintain the shared `GR-NNN` rule catalogue (`docs/business_rules.md`) |
 | Construction | `/test-case`       | Write an end-to-end test case (TC-*) chaining several use cases |
-| Any          | `/adr`             | Record an architecture decision as `ADR-NNN-*.md` |
+| Any          | `/adr`             | Record an architecture decision as `ADR-NNN-*.md`, optionally linked to an NFR/constraint |
+| Any          | `/spec-review`     | Read-only check that `docs/` is internally consistent (dangling ids, blocking open questions, contradictions) |
+| Transition   | `/acceptance-protocol` | Run a user acceptance round in `docs/acceptance/` and propose use cases for `Done` |
+| Transition   | `/release-notes`   | Write user-facing release notes from the specifications since the last Git tag |
+| Transition   | `/user-guide`      | Write or update `docs/user_guide/` from `Tested`/`Done` use case specifications |
+| Any          | `/next`            | Read-only: names the next command for the project's current state |
 | Any          | `/reverse-engineer`| Recover use case diagram + specs + entity model from existing code |
 
 ### Holon / Vaadin (stack-specific)
@@ -91,6 +101,7 @@ only for specs whose status claims completion.
 | Construction | `/flyway-migration`      | Create Flyway V*.sql migrations from `docs/entity_model.md`      |
 | Construction | `/implement UC-XXX`      | Implement a use case: JavaBean, BeanPropertySet, Datastore service, Holon Vaadin view, Holon Auth guards |
 | Construction | `/implement-from-html`   | Infer entities, roles, Holon Vaadin components from an HTML mockup |
+| Elaboration  | `/specify-from-html`     | From an HTML mockup: vision (only if needed), requirements, entity model, use case diagram + specs, shared rules, open questions, Flyway migrations — no code, no tests |
 | Construction | `/ai-assistant UC-XXX`   | Add an AI-powered chat assistant (free `vaadin-ai-core-flow`: `AIOrchestrator`, `MessageList`/`MessageInput`, `SpringAILLMProvider`) backed by a Holon `Datastore` custom `AIController`/`DatabaseProvider`; no commercial AI controllers |
 | Construction | `/datastore-test UC-XXX` | JUnit 5 + Testcontainers Postgres + Flyway + Holon Datastore integration tests |
 | Construction | `/holon-vaadin-test UC-XXX` | Server-side Vaadin Browserless unit tests (vaadin-testbench-unit-junit) |

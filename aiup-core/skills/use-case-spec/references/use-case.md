@@ -6,7 +6,8 @@
 **Use Case Name:** [Descriptive Name]   
 **Primary Actor:** [Role]   
 **Goal:** [In one sentence: the observable outcome the actor achieves and why — not "use the system"]   
-**Status:** Draft | Reviewed | Approved | Implemented | Tested | Done | Obsolete
+**Status:** Draft | Reviewed | Approved | Implemented | Tested | Done | Obsolete   
+**Requirements:** FR-XXX, NFR-YYY, C-ZZZ *(the requirement ids this use case realizes — omit this line when the project has no `docs/requirements.md`)*
 
 ## Preconditions
 
@@ -68,6 +69,16 @@ and references a `GR-NNN` in `docs/business_rules.md`; see `/business-rules`.)*
 | Tested      | All tests pass, pending final acceptance.        |
 | Done        | Fully implemented, tested, and accepted.         |
 | Obsolete    | No longer valid, superseded by another use case. |
+
+### The `Requirements:` line
+
+When `docs/requirements.md` exists, name every `FR-`, `NFR-`, or `C-` id this use case
+realizes, comma-separated (`FR-003, NFR-001`). It is the link `/spec-review` and
+`/release-notes` use to decide which requirements a use case delivers, and which
+requirements no use case covers yet. List only ids this use case's own scenario,
+flows, or rules address — a system-wide NFR (uptime, encryption in transit) that no
+single use case can satisfy is better left off the line and covered by an ADR
+instead. Omit the line entirely in a project with no requirements catalog.
 
 ### Step Writing Guidelines
 

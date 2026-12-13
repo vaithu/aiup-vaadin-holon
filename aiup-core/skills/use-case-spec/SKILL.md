@@ -34,6 +34,11 @@ Do not attempt to infer or recreate the missing document.
 
 Create or update use case specification documents for $ARGUMENTS in `docs/use_cases/`. Each use case describes a complete interaction between an actor and the system to achieve a goal.
 
+If a requirement or stakeholder input leaves a material behavior undecided,
+record it with `/open-questions` in `docs/open_questions.md`. Do not turn a
+guess into a definitive flow or business rule. A blocking question pauses only
+the affected behavior; continue with independent parts of the specification.
+
 ## File naming (do this exactly)
 
 One file per use case, written to `docs/use_cases/UC-XXX-<kebab-case-name>.md` where:
@@ -81,9 +86,15 @@ see [references/example.md](references/example.md) for a complete worked example
    diagram — see "Scope" above). Take each `UC-XXX` ID and name from the diagram.
 3. Use TodoWrite to track progress — one item per use case file.
 4. For each use case, derive the filename with the rule in "File naming" above.
-5. Write the Overview section: `Use Case ID`, primary actor, goal, and a `Status`
-   from the template's list.
+5. Write the Overview section: `Use Case ID`, primary actor, goal, a `Status`
+   from the template's list, and, when `docs/requirements.md` exists, the
+   `Requirements:` line naming the `FR-`/`NFR-`/`C-` ids this use case realizes.
 6. Define preconditions — verifiable facts that must be true before the use case starts.
+   When a precondition needs data or state that another use case produces, name
+   that use case, e.g. `At least one customer exists (UC-002 Create Customer).`
+   The referenced use case must have a **lower** ID; if it does not, the diagram
+   is out of lifecycle order — fix it with `/use-case-diagram` ("Ordering IDs")
+   instead of writing a forward dependency.
 7. Write the Main Success Scenario as numbered steps (start at 1, no gaps),
    alternating actor action and system response, ending with the goal achieved.
 8. Identify **all** meaningful alternative flows (error conditions, optional paths,
@@ -115,6 +126,8 @@ Before considering the document done, verify every item:
 
 - [ ] Each file is named `UC-XXX-<kebab-case-name>.md` using the name from the diagram, and documents exactly one use case.
 - [ ] Overview has a `Use Case ID` (`UC-XXX`), primary actor, goal, and a valid `Status` value.
+- [ ] When `docs/requirements.md` exists, the `Requirements:` line names the `FR-`/`NFR-`/`C-` ids this use case realizes (every id resolves in the catalog); omitted entirely when there is no requirements catalog.
+- [ ] Every precondition that relies on another use case's outcome names it (`UC-XXX Name`), and that use case has a lower ID.
 - [ ] The Main Success Scenario starts at step 1, has no gaps, and its final step states the goal being achieved.
 - [ ] At least one alternative flow exists (two or more when the use case has several failure paths); each has a **Trigger** that references a specific main-scenario step number as `(step N)`.
 - [ ] Every alternative flow ends with `Use case continues at step N.` or `Use case ends.` — never open-ended.
@@ -123,3 +136,4 @@ Before considering the document done, verify every item:
 - [ ] A rule that two or more use cases must honour is stated **once** — run `/business-rules` to lift it into `docs/business_rules.md` as a `GR-XXX` and leave the local `BR-XXX` heading pointing at it with a `Realizes [...]` link.
 - [ ] The `Status` value is honest: `Done`/`Tested` are assertions that switch the coverage sensor on, not labels. Leave the status at `Draft`/`Approved` until `/coverage-check UC-XXX` reports no gaps.
 - [ ] No step contains technical implementation detail — no HTTP verbs (POST/GET), SQL, class names, regex, exception names, or protocol terms (SMTP, JWT, bcrypt). See the template's step-writing guidelines.
+- [ ] Any material ambiguity or conflict that remains unresolved is recorded in `docs/open_questions.md`; no provisional assumption is written as settled behavior.

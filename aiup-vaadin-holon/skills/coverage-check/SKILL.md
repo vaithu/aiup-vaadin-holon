@@ -127,6 +127,9 @@ assertion gets earned.
 - Before raising a `Status:` to `Done`, `Tested` or `Automated`. If the
   session guards are installed, this is enforced: they refuse an asserting
   status for an id that has not been audited in the current session.
+- Before confirming a use case for `Done` when `/acceptance-protocol` closes a
+  round — a `Pass` acceptance row shows a tester saw the right screen, not
+  that the test behind it asserts anything.
 - After a large `/implement` run, on each use case it touched.
 - Periodically on use cases marked `Done` long ago. Coverage decays —
   a flow gets refactored away, a rule changes, and the status quietly becomes

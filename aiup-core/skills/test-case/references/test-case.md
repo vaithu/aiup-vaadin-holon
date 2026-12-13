@@ -6,7 +6,7 @@
 **Goal:** [In one sentence: who does what across the journey and which outcome is verified end-to-end]   
 **Priority:** Critical | High | Medium | Low   
 **Status:** Draft | Reviewed | Approved | Automated | Obsolete   
-**Process:** [process-name.bpmn](../processes/process-name.bpmn) — [the path through it: Start event → UC-XXX Name → Gateway? answer → UC-YYY Name → End event] *(omit this line when the project has no process models)*
+**Process:** [BP-XXX](../processes/BP-XXX-process-name.bpmn) — [the path through it: Start event → UC-XXX Name → Gateway? answer → UC-YYY Name → End event] *(omit this line when the project has no process models; see `/business-process`)*
 
 ## Roles
 
@@ -114,13 +114,15 @@ a finished audit is refused.
 
 ### The `Process:` line
 
-When the project keeps BPMN process models in `docs/processes/`, each test case
-names the model it walks and the path it takes through it. One test case per
-distinct path: every gateway answer that leads to a different sequence of use
-cases is its own `TC`. Activities in the model are named `UC-NNN <Use Case
-Name>`, so the path reads as the Flow table's use case column plus the gateway
-decisions between them, and a precondition exists for each decision to force
-the branch (see the Preconditions section).
+When the project keeps BPMN process models in `docs/processes/` (see
+`/business-process`), each test case names the model it walks — by its
+`BP-XXX` id, e.g. `[BP-001](../processes/BP-001-book-loan.bpmn)` — and the path
+it takes through it. One test case per distinct path: every gateway answer
+that leads to a different sequence of use cases is its own `TC`. Activities in
+the model are named `UC-NNN <Use Case Name>`, so the path reads as the Flow
+table's use case column plus the gateway decisions between them, and a
+precondition exists for each decision to force the branch (see the
+Preconditions section).
 
 Omit the line entirely when the project has no process models — it is optional
 structure, and an empty or placeholder value is worse than its absence.

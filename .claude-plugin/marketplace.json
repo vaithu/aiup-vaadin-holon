@@ -8,7 +8,7 @@
     {
       "name": "aiup-core",
       "source": "./aiup-core",
-      "description": "AI Unified Process — stack-agnostic core methodology: requirements, entity model, use case diagram, use case spec, shared business rules, test cases, 4+1 architecture views, ADRs, reverse-engineer"
+      "description": "AI Unified Process — stack-agnostic core methodology: requirements, entity model, use case diagram, use case specs, open-question tracking, shared business rules, business process models (BPMN), test cases, 4+1 architecture views, ADRs with requirement linking, spec review, acceptance protocol, release notes, next-step guidance, user guide, reverse-engineering"
     },
     {
       "name": "aiup-vaadin-holon",

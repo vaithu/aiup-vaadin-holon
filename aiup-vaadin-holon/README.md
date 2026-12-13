@@ -58,6 +58,7 @@ first.
 | Flyway Migration | `/flyway-migration` | `docs/entity_model.md` | `src/main/resources/db/migration/V*.sql` |
 | Implement | `/implement UC-XXX` | use case spec + entity model | JavaBean, BeanPropertySet, Datastore service, Holon Vaadin view, Holon Auth guards |
 | Implement from HTML | `/implement-from-html <file>` | HTML mockup | same outputs as `/implement` (inferred) |
+| Specify from HTML | `/specify-from-html <file>` | HTML mockup | `docs/vision.md` (only when needed), requirements, entity model, use case diagram + specs, shared business rules, open questions, `db/migration/V*.sql` — no code, no tests |
 | Datastore Test | `/datastore-test UC-XXX` | use case spec | JUnit 5 + Testcontainers integration tests |
 | Holon Vaadin Test | `/holon-vaadin-test UC-XXX` | use case spec | Vaadin Browserless server-side tests |
 | Playwright Test | `/playwright-test UC-XXX` | use case spec | Browser E2E tests |
@@ -210,6 +211,7 @@ docs/
 ├── requirements.md
 ├── entity_model.md
 ├── business_rules.md         ← GR-NNN shared rules (/business-rules)
+├── open_questions.md         ← unresolved decisions and assumptions (/open-questions)
 ├── use_cases/UC-NNN-*.md
 ├── test_cases/TC-NNN-*.md
 ├── architecture/             ← 4+1 views (/architecture-views)

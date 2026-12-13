@@ -205,6 +205,10 @@ Before writing any code, produce or update a use case specification document in
 - If a `docs/use_cases/` directory already exists, scan it for the highest `UC-XXX` ID
   and assign the next number. If a file for this feature already exists (by ID or name
   match), **update it** rather than creating a new one.
+- Respect lifecycle order (`/use-case-diagram` "Ordering IDs"): a use case never
+  gets a lower ID than one it depends on. If this feature belongs before existing
+  use cases (e.g. *Create* arriving after *Search*), apply that section's
+  renumbering rule — propose, and renumber only with the user's confirmation.
 - If no `docs/use_cases/` exists, start at `UC-001`.
 
 **Derive the use case content from the HTML evidence:**
