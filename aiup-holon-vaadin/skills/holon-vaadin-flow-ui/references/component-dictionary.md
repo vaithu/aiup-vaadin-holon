@@ -1,5 +1,10 @@
 # Holon Vaadin Flow — Component Dictionary (Real API)
 
+> **Scope.** This dictionary covers the parts a screen is built from and the fallback components. A whole list,
+> detail or create/edit screen is declared with the screen builders (`Components.entityList`, `entityDetail`,
+> `entityForm`): see [`screen-builders.md`](screen-builders.md). Entries below for `ListingBundle` and
+> `EntityFormPanel` apply to parts of a screen and to the marked fallback.
+
 > **Source of truth**: derived directly from the Holon Vaadin Flow library source at
 > `com.iyensoft.vaadin.flow.components.*` (audited October 2026).
 > The snippets were derived from the source, **not compiled**; the "Verified corrections" table below lists the ones known to be wrong. Do **not** invent methods: check the library source or `javap`.

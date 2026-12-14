@@ -6,6 +6,10 @@ argument-hint: "[EntityName or package path]"
 
 # Use Case Implementation (Holon Platform)
 
+> **Screen builders first.** Views produced from JPA entities are declared with `Components.entityList` /
+> `entityDetail` / `entityForm` (`../holon-vaadin-flow-ui/references/screen-builders.md`); `ListingBundle` and
+> `EntityFormPanel` below are the marked fallback.
+
 Implement the use case specified by $ARGUMENTS.
 
 A use case is the unit of work, not a view. A single use case may produce one view, several views, or no UI at all — let the spec drive that, and keep tests grouped per use case as defined by `/use-case-tests`.

@@ -275,20 +275,33 @@ on entities, `equals`/`hashCode` on a generated id, N+1 association access insid
 When Holon offers more than one component for the same job, Skills MUST emit the
 preferred composite component below. The lower-level primitive is allowed **only** when
 the preferred bundle cannot express the requirement, and every such use MUST be preceded
-by `// FALLBACK: ListingBundle/EntityFormPanel cannot express <thing>`.
+by `// FALLBACK: <preferred component> cannot express <thing>`.
+
+**A whole screen is declared with a screen builder** of `iyen-core` (the library's `AGENTS.md`): the list with
+`Components.entityList(...)`, the detail with `Components.entityDetail(...)`, the create/edit form with
+`Components.entityForm(...)` / `EntityFormDefinition`. `ListingBundle` and `EntityFormPanel` are what such a screen is
+*built from*; use them directly only for a part that is not a whole screen (an embedded listing, a report, a form in a
+tab or dialog). See `aiup-holon-vaadin` → `holon-vaadin-flow-ui/references/screen-builders.md`.
 
 | UI concern | Preferred component | Do **not** use directly | Correct usage |
 |-----------|---------------------|-------------------------|---------------|
-| Data grid / table listing | `com.iyensoft.vaadin.flow.components.ListingBundle` | `PropertyListing` | `Components.listing(Bean.class)` (a `ListingBundleBuilder`; `ListingBundle` has no static `builder`) |
-| Entity form (create / edit / detail) | `com.iyensoft.vaadin.flow.components.EntityFormPanel` | `PropertyForm`, `FormLayout` + individual `Input` fields | `EntityFormPanel.bean(Bean.class).build()` + `setBean()` / `getBean()` |
+| List screen | `Components.entityList(Bean.class, dataSource)` in an `EntityListView<Bean>` | `ListingBundle`, `PropertyListing`, `VerticalLayout` assembly | `static definition(service)` passed to `super(...)`; lazy `DataSource.fetch(offset, limit, ...)` |
+| Detail screen | `Components.entityDetail(listDefinition)` in an `EntityDetailView<Bean>` | hand-built layouts, in-place back swaps | `.lookup`, `.header`, `.hero`, `.panel`, `.tab`, `.editForm` |
+| Create / edit screen | `EntityFormDefinition` / `Components.entityForm(Bean.class, Bean::new)` in an `EntityFormView<Bean>` | `EntityFormPanel` for a whole screen, `PropertyForm`, `FormLayout` + `Input` fields | `.step(...)`, `.save(...)`, `.pages(...)` |
+| Data grid inside a screen part | `com.iyensoft.vaadin.flow.components.ListingBundle` | `PropertyListing` | `Components.listing(Bean.class)` (a `ListingBundleBuilder`; `ListingBundle` has no static `builder`) |
+| Form inside a screen part | `com.iyensoft.vaadin.flow.components.EntityFormPanel` | `PropertyForm`, `FormLayout` + individual `Input` fields | `EntityFormPanel.bean(Bean.class).build()` + `setBean()` / `getBean()` |
 
 > `ListingBundle` wraps a `PropertyListing`; `EntityFormPanel` wraps a `PropertyForm`.
 > Both bind to a `BeanPropertySet<T>` and work with plain beans — never `PropertyBox`.
 
+> Colour is `Highlight.AccentColor` through one status map per entity; money, dates and initials go through `UIUtils`;
+> `EntityService<T>` is a class of the library's demo module, not of `iyen-core` — the list reads through
+> `EntityListBuilder.DataSource<T>`.
+
 ### Form authoring rules
 
-**Rule 1 — Always use `EntityFormPanel` for forms.**
-Never build a form by assembling a `FormLayout` + individual `Input` fields manually. Every create / edit / detail screen MUST use `EntityFormPanel`. If `EntityFormPanel` cannot express a requirement, use a `// FALLBACK:` comment and fall back to `PropertyForm` — never to raw `FormLayout`.
+**Rule 1 — Never assemble a form from `FormLayout` + `Input` fields.**
+A create / edit screen is an `EntityFormView` declared with `EntityFormDefinition` (screen builder). A form that is only a part of another screen uses `EntityFormPanel`. If neither can express a requirement, use a `// FALLBACK:` comment and fall back to `PropertyForm` — never to raw `FormLayout`.
 
 **Rule 2 — Validation lives on the bean, not in the UI.**
 All validation constraints (`@NotNull`, `@NotBlank`, `@Size`, `@Min`, `@Max`, `@Email`, etc.) are declared as Jakarta Bean Validation annotations on the domain bean. `EntityFormPanel` reads them automatically via `.autoRequiredIndicators(true)` and fires validation on save — do not add manual `.required(...)` / `.withValidator(...)` calls to individual inputs inside `EntityFormPanel`.
@@ -466,41 +479,46 @@ interface pattern.
 
 ### UI (Holon Vaadin Flow)
 
-Grids MUST use `ListingBundle`; forms MUST use `EntityFormPanel`. Both are Holon
-Vaadin Flow composite components (package `com.iyensoft.vaadin.flow.components` in `iyen-core`)
-bound to a `BeanPropertySet`. Reach for the lower-level `PropertyListing` /
-`PropertyForm` primitives only when the bundle cannot express the need — see
-**Component Preferences** below.
+Screens are declared with the screen builders of `iyen-core` (`Components.entityList` /
+`entityDetail` / `entityForm`), bound to a `BeanPropertySet`. `ListingBundle` and `EntityFormPanel`
+(package `com.iyensoft.vaadin.flow.components`) serve parts of a screen; the lower-level
+`PropertyListing` / `PropertyForm` primitives only when nothing above can express the need — see
+**Component Preferences** above.
 
 ```java
 import com.holonplatform.auth.annotations.Authenticate;
 import com.iyensoft.vaadin.flow.components.Components;
-import com.iyensoft.vaadin.flow.components.ListingBundle;
-import com.iyensoft.vaadin.flow.components.Layout;
+import com.iyensoft.vaadin.flow.components.builders.EntityListBuilder;
 
 import jakarta.annotation.security.RolesAllowed;
 
 @Authenticate
 @RolesAllowed("orders:view")
-@Route("orders")
-public class OrderListView extends Layout {
+@PageTitle("Orders")
+@Route(value = "orders", layout = MainLayout.class)
+public final class OrderListView extends EntityListView<Order> {
 
-    public OrderListView(OrderService orderService) {
-        ListingBundle<Order> bundle = Components.<Order>listing(Order.class)
-            .fetch(q -> orderService.findAll())
-            .emptyState()      // MANDATORY: shown when the app is first opened with no data
-            .noResultsState()  // shown when search/filter yields no records
-            .build();
+    public OrderListView(OrderService service) {
+        super(definition(service));
+    }
 
-        add(bundle);
+    /** Shared with the detail (master pane) and the form (back target). */
+    static EntityListBuilder<Order> definition(OrderService service) {
+        return Components.entityList(Order.class, service)   // service implements EntityListBuilder.DataSource<Order>
+                .route(OrderListView.class)
+                .detail(OrderDetailView.class)
+                .title("Orders")
+                .columns("number", "customerName", "status")
+                .create("New order", OrderFormView.definition(service));
     }
 }
 ```
 
 ```java
-// Detail / form view
+// A form that is only part of another screen (not a whole create/edit screen)
 import com.iyensoft.vaadin.flow.components.EntityFormPanel;
 
+// FALLBACK: no screen builder for an input group inside a tab
 EntityFormPanel<Order> form = EntityFormPanel.bean(Order.class).build();
 form.setBean(existingOrder);            // populate from bean
 Order updated = form.getBean();         // read back
@@ -753,9 +771,9 @@ Generated code MUST follow these principles in addition to the stack rules above
 - [ ] Services use `BeanDatastoreHelper<T>` for all persistence; raw `Datastore` / `BeanDatastore` chains only when `BeanDatastoreHelper` has no equivalent (with `// FALLBACK:` comment)
 - [ ] A `<Entity>Model` interface exists per bean with `BeanPropertySet` + typed property constants (`NumericProperty`, `StringProperty`, `TemporalProperty`, `BooleanProperty`, or `PathProperty<T>` as fallback); no raw string property names in service code
 - [ ] Every `PropertySet` that is used with the Datastore (query projections, listings) declares `.withIdentifier(ID)` — UI-only subsets (FORM) are exempt
-- [ ] Data grids use `ListingBundle`; bare `PropertyListing` only with a `// FALLBACK:` justification (grep: `PropertyListing`)
+- [ ] List, detail and create/edit screens use the screen builders (`Components.entityList/entityDetail/entityForm`); data grids inside a screen part use `ListingBundle`; bare `PropertyListing` only with a `// FALLBACK:` justification (grep: `PropertyListing`)
 - [ ] Every `ListingBundle` calls `.emptyState()` or `.emptyState(customEmpty)` so a meaningful UI is shown when the app is first opened with no data (grep: `emptyState`)
-- [ ] Forms use `EntityFormPanel`; bare `PropertyForm` only with a `// FALLBACK:` justification (grep: `PropertyForm`); no `FormLayout` + manual `Input` assembly in any form screen
+- [ ] Forms use `EntityFormDefinition` (a whole screen) or `EntityFormPanel` (a part); bare `PropertyForm` only with a `// FALLBACK:` justification (grep: `PropertyForm`); no `FormLayout` + manual `Input` assembly in any form screen
 - [ ] Every form field's validation constraints (`@NotNull`, `@NotBlank`, etc.) are on the bean — no manual `.required(...)` / `.withValidator(...)` calls inside `EntityFormPanel`
 - [ ] Every dropdown / combobox whose items are user-managed data uses a lookup entity + service call for items — no hard-coded `String` lists passed directly to `singleSelect`/`multiSelect`
 - [ ] No `@Autowired` — dependencies injected via constructors (grep: `@Autowired`)

@@ -12,6 +12,11 @@ description: >
 
 # Implement Master-Detail View
 
+> **Screen builders first.** A master-detail screen is an `EntityListView` + `EntityDetailView` pair: the detail is
+> built with `Components.entityDetail(ListView.definition(service))`, which reuses the list as its master pane (see
+> `../holon-vaadin-flow-ui/references/screen-builders.md`). `MasterDetailLayout` / `ListingBundle` below are the
+> fallback, for a hierarchy (`Components.masterDetail(Type.class).tree(...)`) or what the builders do not cover.
+
 ## Prerequisites
 
 Before writing any code, verify that all three artifacts exist:

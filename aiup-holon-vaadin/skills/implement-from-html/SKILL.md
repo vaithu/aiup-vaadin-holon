@@ -12,6 +12,11 @@ description: >
 
 # Implement from HTML Mockup
 
+> **Screen builders first.** Where this skill says `ListingBundle` or `EntityFormPanel` for a whole list, detail or
+> create/edit screen, declare the screen with `Components.entityList` / `entityDetail` / `entityForm` instead, as
+> `../holon-vaadin-flow-ui/references/screen-builders.md` says. `ListingBundle` / `EntityFormPanel` stay for parts of a
+> screen that no builder covers, marked `// FALLBACK:`.
+
 > **Screen map first.** If the project has `docs/architecture/screens.md`, find the screen this work belongs on and add to it; never create a view, route or menu item the map does not name, and stop and ask when the map does not cover it. See `../holon-vaadin-flow-ui/SKILL.md`, "Screens, not views".
 
 ## Instructions
