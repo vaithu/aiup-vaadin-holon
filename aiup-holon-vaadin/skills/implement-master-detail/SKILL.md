@@ -163,16 +163,16 @@ derived from the reference implementation in `demo/crm-minimal/src/main/java/com
 1. Read the use case specification from `docs/use_cases/UC-XXX-*.md`
 2. Read the entity model from `docs/entity_model.md`
 3. **Read [`references/html-to-holon-component-map.md`](references/html-to-holon-component-map.md)** — identify the Holon component for every UI region in the mockup before writing a single line of code
-4. Read `../holon-persistence/references/bean-model.md` (in plugin `aiup-holon`: glob `**/holon-persistence/references/bean-model.md`) — JavaBean conventions
-5. Read `../holon-persistence/references/datastore-patterns.md` (in plugin `aiup-holon`: glob `**/holon-persistence/references/datastore-patterns.md`) — Datastore query/save/delete
-6. Read [`../holon-vaadin-flow-ui/references/holon-vaadin-flow-ui.md`](../holon-vaadin-flow-ui/references/holon-vaadin-flow-ui.md) — UI component patterns
+4. Read `holon-persistence/references/bean-model.md` (in plugin `aiup-holon`: glob `**/holon-persistence/references/bean-model.md`) — JavaBean conventions
+5. Read `holon-persistence/references/datastore-patterns.md` (in plugin `aiup-holon`: glob `**/holon-persistence/references/datastore-patterns.md`) — Datastore query/save/delete
+6. Read [`../holon-vaadin-flow-ui/references/holon-vaadin-ui.md`](../holon-vaadin-flow-ui/references/holon-vaadin-ui.md) — UI component patterns
 7. Read [`../holon-vaadin-flow-ui/references/component-dictionary.md`](../holon-vaadin-flow-ui/references/component-dictionary.md) — Holon component dictionary with correct class names, package paths, real API snippets, I18N and A11Y rules
 8. Read [`../holon-vaadin-flow-ui/references/configurator-api.md`](../holon-vaadin-flow-ui/references/configurator-api.md) — fluent builder/configurator mix-ins
 9. Read [`../holon-vaadin-flow-ui/references/security-patterns.md`](../holon-vaadin-flow-ui/references/security-patterns.md) — Holon Auth patterns
 10. Read [`../holon-vaadin-flow-ui/references/context-wiring.md`](../holon-vaadin-flow-ui/references/context-wiring.md) — Holon Context wiring
 11. Read [`../holon-vaadin-flow-ui/references/navigation.md`](../holon-vaadin-flow-ui/references/navigation.md) — `Navigator.get()`, `@QueryParameter`, `@OnShow`, URL sync
 12. Read [`../holon-vaadin-flow-ui/references/error-handling.md`](../holon-vaadin-flow-ui/references/error-handling.md) — validation errors, optimistic-lock, global error views
-13. Read `../holon-persistence/references/audit-wiring.md` (in plugin `aiup-holon`: glob `**/holon-persistence/references/audit-wiring.md`) — `AuditUtil`, audit field stamping
+13. Read `holon-persistence/references/audit-wiring.md` (in plugin `aiup-holon`: glob `**/holon-persistence/references/audit-wiring.md`) — `AuditUtil`, audit field stamping
 14. Read [`../holon-vaadin-flow-ui/references/app-configuration.md`](../holon-vaadin-flow-ui/references/app-configuration.md) — `application.yml`, BOM imports, JVM flags
 15. Read [`../holon-vaadin-flow-ui/references/architecture.md`](../holon-vaadin-flow-ui/references/architecture.md) — package-by-feature layout, co-location rules
 16. Check existing code for patterns and conventions
@@ -193,16 +193,16 @@ derived from the reference implementation in `demo/crm-minimal/src/main/java/com
 ## Resources
 
 - [`references/html-to-holon-component-map.md`](references/html-to-holon-component-map.md) — **start here**: maps every Acme CRM mockup region (shell, list, detail, new-form — desktop + mobile) to the exact Holon component and API call; includes 10 global rules enforced on every view
-- `../holon-persistence/references/bean-model.md` (in plugin `aiup-holon`: glob `**/holon-persistence/references/bean-model.md`) — `@DataPath`, `@Identifier`, `BeanPropertySet`
-- `../holon-persistence/references/datastore-patterns.md` (in plugin `aiup-holon`: glob `**/holon-persistence/references/datastore-patterns.md`) — query, save, delete idioms
-- [`../holon-vaadin-flow-ui/references/holon-vaadin-flow-ui.md`](../holon-vaadin-flow-ui/references/holon-vaadin-flow-ui.md) — `Components.input.*`, `ListingBundle`, `EntityFormPanel`, responsive layout, button variants, theme CSS
+- `holon-persistence/references/bean-model.md` (in plugin `aiup-holon`: glob `**/holon-persistence/references/bean-model.md`) — `@DataPath`, `@Identifier`, `BeanPropertySet`
+- `holon-persistence/references/datastore-patterns.md` (in plugin `aiup-holon`: glob `**/holon-persistence/references/datastore-patterns.md`) — query, save, delete idioms
+- [`../holon-vaadin-flow-ui/references/holon-vaadin-ui.md`](../holon-vaadin-flow-ui/references/holon-vaadin-ui.md) — `Components.input.*`, `ListingBundle`, `EntityFormPanel`, responsive layout, button variants, theme CSS
 - [`../holon-vaadin-flow-ui/references/component-dictionary.md`](../holon-vaadin-flow-ui/references/component-dictionary.md) — authoritative Holon component dictionary with correct class names, package paths, real API snippets, I18N conventions, A11Y rules
 - [`../holon-vaadin-flow-ui/references/configurator-api.md`](../holon-vaadin-flow-ui/references/configurator-api.md) — fluent configurator mix-ins inherited by every Holon builder
 - [`../holon-vaadin-flow-ui/references/security-patterns.md`](../holon-vaadin-flow-ui/references/security-patterns.md) — `Realm`, `AuthContext`, `@Authenticate`, `@RolesAllowed`
 - [`../holon-vaadin-flow-ui/references/context-wiring.md`](../holon-vaadin-flow-ui/references/context-wiring.md) — `Context.get()`, Holon Spring Boot auto-config
 - [`../holon-vaadin-flow-ui/references/navigation.md`](../holon-vaadin-flow-ui/references/navigation.md) — `Navigator.get()`, `@QueryParameter`, `@OnShow`, URL sync
 - [`../holon-vaadin-flow-ui/references/error-handling.md`](../holon-vaadin-flow-ui/references/error-handling.md) — `ValidationException`, `DataAccessException`, optimistic-lock, global error views
-- `../holon-persistence/references/audit-wiring.md` (in plugin `aiup-holon`: glob `**/holon-persistence/references/audit-wiring.md`) — `AuditUtil`, `AuditedBean`, audit field stamping
+- `holon-persistence/references/audit-wiring.md` (in plugin `aiup-holon`: glob `**/holon-persistence/references/audit-wiring.md`) — `AuditUtil`, `AuditedBean`, audit field stamping
 - [`../holon-vaadin-flow-ui/references/app-configuration.md`](../holon-vaadin-flow-ui/references/app-configuration.md) — `application.yml`, BOM imports, JVM timezone flag
 - [`../holon-vaadin-flow-ui/references/architecture.md`](../holon-vaadin-flow-ui/references/architecture.md) — package-by-feature layout, co-location rules
 - [`../holon-vaadin-flow-ui/references/app-shell-defaults.md`](../holon-vaadin-flow-ui/references/app-shell-defaults.md) — mandatory AppBar elements (search, notifications, user/sign-out menu, language switcher) and the two-locale i18n bundle + `LocalizationContext` wiring, ArchUnit enforcement

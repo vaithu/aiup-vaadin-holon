@@ -452,9 +452,9 @@ reporting the skill as done:
 - [`references/html-mapping.md`](references/html-mapping.md) — HTML region → Holon Vaadin component mapping table
 - [`references/role-inference.md`](references/role-inference.md) — infer roles / permissions from HTML
 - [`references/entity-inference.md`](references/entity-inference.md) — infer JavaBeans from data regions
-- `../holon-persistence/references/bean-model.md` (in plugin `aiup-holon`: glob `**/holon-persistence/references/bean-model.md`) — JavaBean conventions
-- `../holon-persistence/references/datastore-patterns.md` (in plugin `aiup-holon`: glob `**/holon-persistence/references/datastore-patterns.md`) — Datastore idioms
-- [`../holon-vaadin-flow-ui/references/holon-vaadin-flow-ui.md`](../holon-vaadin-flow-ui/references/holon-vaadin-flow-ui.md) — UI component patterns
+- `holon-persistence/references/bean-model.md` (in plugin `aiup-holon`: glob `**/holon-persistence/references/bean-model.md`) — JavaBean conventions
+- `holon-persistence/references/datastore-patterns.md` (in plugin `aiup-holon`: glob `**/holon-persistence/references/datastore-patterns.md`) — Datastore idioms
+- [`../holon-vaadin-flow-ui/references/holon-vaadin-ui.md`](../holon-vaadin-flow-ui/references/holon-vaadin-ui.md) — UI component patterns
 - [`../holon-vaadin-flow-ui/references/security-patterns.md`](../holon-vaadin-flow-ui/references/security-patterns.md) — Holon Auth patterns
 - [`../holon-vaadin-flow-ui/references/app-shell-defaults.md`](../holon-vaadin-flow-ui/references/app-shell-defaults.md) — mandatory AppBar elements (search, notifications, user/sign-out menu, language switcher) and the two-locale i18n bundle + `LocalizationContext` wiring
 - [`../holon-vaadin-flow-ui/references/demo-data-and-visual-verification.md`](../holon-vaadin-flow-ui/references/demo-data-and-visual-verification.md) — mandatory demo data seeding + screenshot-based visual verification gate (Step 7b), and what "matching the mockup" does and doesn't mean

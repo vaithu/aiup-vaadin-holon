@@ -22,7 +22,7 @@ Do not attempt to infer or recreate the entity model.
 Create Flyway database migration scripts based on `docs/entity_model.md`.
 Column names are `snake_case` derived from JavaBean field names (e.g. field `totalAmount`
 → column `total_amount`, matching the `@DataPath` convention documented in
-[`../holon-persistence/references/bean-model.md`](../holon-persistence/references/bean-model.md)).
+[`holon-persistence/references/bean-model.md`](holon-persistence/references/bean-model.md)).
 
 **Primary key strategy — pick the first option supported by the target database:**
 
