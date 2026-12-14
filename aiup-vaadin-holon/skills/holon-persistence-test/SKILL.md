@@ -20,11 +20,11 @@ Before writing any tests, verify that the implementation for the use case exists
 |---|---|
 | `docs/use_cases/UC-XXX-*.md` (the use case being tested) | `/use-case-spec` |
 | Service class for the use case (e.g. `src/main/java/**/*Service.java`) | `/use-case-implement` |
-| `src/main/resources/db/migration/V*.sql` (Flyway migration scripts) | `/flyway-schema` |
+| `src/main/resources/db/migration/V*.sql` (Flyway migration scripts) | `/holon-flyway-schema` |
 
 If any artifact is missing, **stop** and tell the user which skill to run first:
 > "No service implementation found — run `/use-case-implement UC-XXX` first, then re-run `/holon-persistence-test`."  
-> "No Flyway migration scripts found — run `/flyway-schema` first." (if no SQL migrations exist)
+> "No Flyway migration scripts found — run `/holon-flyway-schema` first." (if no SQL migrations exist)
 
 Do not attempt to generate tests against unimplemented services.
 

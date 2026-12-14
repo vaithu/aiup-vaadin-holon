@@ -15,7 +15,7 @@ argument-hint: "[UC-XXX or EntityName or package path]"
 
 ## Layer contract
 
-- **Consumes** the Handover of the Migration layer (`/flyway-schema`): tables, columns, sequences, constraints. Without
+- **Consumes** the Handover of the Migration layer (`/holon-flyway-schema`): tables, columns, sequences, constraints. Without
   one, the migrations under `db/migration` are the schema.
 - **Produces** what the UI layer calls: `<Entity>`, `<Entity>Model`, `<Entity>Service` (`findSlice`, `findOrCreate`, save,
   delete) — listed in the Handover below. In this stack the Service row of `docs/architecture/stack.md` is `–`: the
@@ -326,7 +326,7 @@ Fix every error before the next entity. Common ones:
 | `No qualifying bean of type 'Datastore'` | the holon-saas / Holon JPA starter is missing from the classpath |
 
 A clean compile does not prove the SQL: also load the migrations (see the
-`flyway-migration` skill), and say in the report what was **not** run (a real database,
+`holon-flyway-schema` skill), and say in the report what was **not** run (a real database,
 PostgreSQL, the service itself).
 
 ## Step 8 — Repeat for `@Embeddable` classes

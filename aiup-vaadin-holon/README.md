@@ -18,7 +18,7 @@ first.
                                                                          │
                                                               ┌──────────┘
                                                               │
-                                                    /flyway-schema          (reads entity_model.md)
+                                                    /holon-flyway-schema          (reads entity_model.md)
                                                               │
                                                     /use-case-implement UC-XXX          (reads use case spec + entity model + V*.sql)
                                                               │
@@ -37,7 +37,7 @@ first.
 | 2 | `/entity-model` | `docs/requirements.md` |
 | 3 | `/use-case-diagram` | `docs/requirements.md` |
 | 4 | `/use-case-spec UC-XXX` | `docs/requirements.md` + `docs/use_cases.puml` |
-| 5 | `/flyway-schema` | `docs/entity_model.md` |
+| 5 | `/holon-flyway-schema` | `docs/entity_model.md` |
 | 6 | `/use-case-implement UC-XXX` | use case spec + entity model + Flyway migrations |
 | 7 | `/test-case UC-XXX …` | `docs/use_cases/UC-XXX-*.md` |
 | 8 | `/holon-persistence-test`, `/holon-vaadin-ui-test`, `/holon-e2e-test` | implemented service/view + Flyway migrations |
@@ -55,7 +55,7 @@ first.
 
 | Skill | Slash command | Reads | Writes |
 |-------|--------------|-------|--------|
-| Flyway Migration | `/flyway-schema` | `docs/entity_model.md` | `src/main/resources/db/migration/V*.sql` |
+| Flyway Migration | `/holon-flyway-schema` | `docs/entity_model.md` | `src/main/resources/db/migration/V*.sql` |
 | Implement | `/use-case-implement UC-XXX` | use case spec + entity model | JavaBean, BeanPropertySet, Datastore service, Holon Vaadin view, Holon Auth guards |
 | Implement from HTML | `/implement-from-html <file>` | HTML mockup | same outputs as `/use-case-implement` (inferred) |
 | Specify from HTML | `/specify-from-html <file>` | HTML mockup | `docs/vision.md` (only when needed), requirements, entity model, use case diagram + specs, shared business rules, open questions, `db/migration/V*.sql` — no code, no tests |

@@ -441,7 +441,7 @@ That line is an assertion the traceability sensors act on, not a label, and no
 coverage audit of $id has finished in this session since the code and tests
 last changed. Run
 
-  aiup-vaadin-holon:coverage-check $id
+  aiup-core:use-case-coverage $id
 
 first. When it reports no gaps, make this edit again and then run the sensors
 (mvn -q test -Dgroups=sensor) so the one it switches on actually votes. When it
@@ -504,7 +504,7 @@ $flagged
 That line is an assertion the traceability sensors act on, not a label. Either
 put the previous value back, or run
 
-  aiup-vaadin-holon:coverage-check <id>
+  aiup-core:use-case-coverage <id>
 
 and set the status again once it reports no gaps. Then run the sensors
 (mvn -q test -Dgroups=sensor) so the one it switched on actually votes.
@@ -519,10 +519,10 @@ exit 2
 ```bash
 #!/usr/bin/env bash
 #
-# SubagentStop(uc-coverage) — remember that a coverage audit finished.
+# SubagentStop(uc-coverage-layered) — remember that a coverage audit finished.
 #
 # guard-spec-status.sh and check-spec-status.sh accept an asserting Status:
-# only after aiup-vaadin-holon:coverage-check has audited that specification,
+# only after aiup-core:use-case-coverage has audited that specification,
 # and the audit runs in the plugin's read-only uc-coverage agent. Its stop is
 # the one moment the session knows the audit happened, so this writes a marker
 # per id the agent was asked about. The marker says an audit finished, not that
@@ -533,7 +533,7 @@ set -euo pipefail
 input=$(cat)
 
 case "$(jq -r '.agent_type // ""' <<<"$input" 2>/dev/null)" in
-    *uc-coverage) ;;
+    *uc-coverage-layered) ;;
     *) exit 0 ;;
 esac
 # An agent cut off by its token limit has audited nothing.
@@ -643,7 +643,7 @@ and anything else there are the project's own.
     ],
     "SubagentStop": [
       {
-        "matcher": "aiup-vaadin-holon:uc-coverage$",
+        "matcher": "aiup-core:uc-coverage-layered$",
         "hooks": [
           {
             "type": "command",

@@ -84,7 +84,7 @@ function build(sec) {
     if (RESERVED.has(a)) problem(`${sec.name}.${a}: column name is a reserved word in H2 or PostgreSQL; rename the attribute in the entity model`);
     if (/^Primary Key/.test(rule)) { cols.push(`${a.padEnd(20)} BIGINT DEFAULT nextval('${t}_seq') PRIMARY KEY`); continue; }
     let def = `${a.padEnd(20)} ${TYPE[ty](len)}`;
-    // audit and version columns follow the flyway-migration skill
+    // audit and version columns follow the holon-flyway-schema skill
     if (a === "version") def += " NOT NULL DEFAULT 0";
     else if (a === "created_by") def += " NOT NULL DEFAULT 'system'";
     else if (a === "created_date") def += " NOT NULL DEFAULT CURRENT_TIMESTAMP";

@@ -20,12 +20,12 @@ Before writing any code, verify that all three artifacts exist:
 |---|---|
 | `docs/use_cases/UC-XXX-*.md` (the use case being implemented) | `/use-case-spec` |
 | `docs/entity_model.md` | `/entity-model` |
-| `src/main/resources/db/migration/V*.sql` (at least one Flyway script) | `/flyway-schema` |
+| `src/main/resources/db/migration/V*.sql` (at least one Flyway script) | `/holon-flyway-schema` |
 
 If any file is missing, **stop** and tell the user which skill to run first:
 > "`docs/use_cases/UC-XXX-*.md` not found — run `/use-case-spec UC-XXX` first."  
 > "`docs/entity_model.md` not found — run `/entity-model` first."  
-> "No Flyway migration scripts found — run `/flyway-schema` first."
+> "No Flyway migration scripts found — run `/holon-flyway-schema` first."
 
 Do not attempt to infer or recreate the missing artifact.
 
@@ -151,7 +151,7 @@ derived from the reference implementation in `demo/crm-minimal/src/main/java/com
 |---|---|
 | `src/main/resources/META-INF/resources/styles.css` | CSS custom properties / design tokens (no hard-coded colours in Java) |
 | `src/main/resources/messages.properties` | All `Localizable` message keys |
-| `src/main/resources/db/migration/V*.sql` | Flyway DDL for the entity + lookup tables (created by `/flyway-schema`) |
+| `src/main/resources/db/migration/V*.sql` | Flyway DDL for the entity + lookup tables (created by `/holon-flyway-schema`) |
 
 > **Rule**: mobile screens share the **same** Java class as the desktop screen. Never emit a
 > `<Entity>MobileListView`, `<Entity>MobileDetailView`, `New<Entity>MobileView`, or any other

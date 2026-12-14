@@ -138,7 +138,7 @@ private Customer customer;      // loaded separately, not persisted via BeanProp
 
 Every domain JavaBean **must** include the five audit/version fields below. They map
 directly to the mandatory audit columns added to every entity table by the
-`flyway-migration` skill.
+`holon-flyway-schema` skill.
 
 ```java
 import org.springframework.data.annotation.CreatedBy;

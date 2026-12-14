@@ -18,7 +18,7 @@ description: >
 | Required artifact | Created by |
 |---|---|
 | The six sensor classes tagged `sensor` | `/traceability-sensors`, `/architecture-rules` |
-| The `uc-coverage` agent | ships with this plugin, driven by `/use-case-coverage` |
+| The `uc-coverage-layered` agent | ships with `aiup-core`, driven by `/use-case-coverage` |
 | `bash`, `git` and `jq` on `PATH` | see *Requirements* below |
 
 Install these **last**. A guard that demands a sensor run before the sensors
@@ -74,7 +74,7 @@ Seven scripts in `.claude/hooks/` plus `.claude/settings.json`:
 | `require-sensors.sh` | `Stop` | refuses to end the turn while changed code, docs or hooks are unverified |
 | `guard-spec-status.sh` | `PreToolUse(Edit\|Write)` | refuses an asserting `Status:` with no audit behind it |
 | `check-spec-status.sh` | `PostToolUse(*)` | catches the same change made by `sed`, a script, or any other tool |
-| `record-coverage-check.sh` | `SubagentStop` | notes that `uc-coverage` audited a given id |
+| `record-coverage-check.sh` | `SubagentStop` | notes that `uc-coverage-layered` audited a given id |
 | `smoke.sh` | — | the hooks' own test; run it after changing any of them |
 
 Source is in [references/hooks.md](references/hooks.md); the smoke test and

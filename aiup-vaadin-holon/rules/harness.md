@@ -43,7 +43,7 @@ property that matters.
 and whether it ran is a property of the session, not of the source tree. They
 enforce exactly two things: a turn does not end while something under `src/`,
 `docs/` or `pom.xml` changed after the last green run, and a `Status:` line
-does not claim coverage unless `uc-coverage` audited it after the code last
+does not claim coverage unless `uc-coverage-layered` audited it after the code last
 changed.
 
 **The backstop** is CI. Hooks fire only inside a Claude Code session, so CI

@@ -47,12 +47,12 @@ Before writing any code, verify that all three artifacts exist:
 |---|---|
 | `docs/use_cases/UC-XXX-*.md` (the use case being implemented) | `/use-case-spec` |
 | `docs/entity_model.md` | `/entity-model` |
-| `src/main/resources/db/migration/V*.sql` (at least one Flyway script) | `/flyway-schema` |
+| `src/main/resources/db/migration/V*.sql` (at least one Flyway script) | `/holon-flyway-schema` |
 
 If any file is missing, **stop** and tell the user which skill to run first:
 > "`docs/use_cases/UC-XXX-*.md` not found — run `/use-case-spec UC-XXX` first." (if use case spec is missing)  
 > "`docs/entity_model.md` not found — run `/entity-model` first." (if entity model is missing)  
-> "No Flyway migration scripts found — run `/flyway-schema` first." (if no SQL migrations exist)
+> "No Flyway migration scripts found — run `/holon-flyway-schema` first." (if no SQL migrations exist)
 
 Do not attempt to infer or recreate the missing artifact.
 
