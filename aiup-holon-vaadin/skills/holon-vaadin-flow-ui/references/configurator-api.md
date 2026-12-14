@@ -141,7 +141,7 @@ variants exist where noted. **Prefer the `Localizable` overload** so text stays 
 | `ariaLabelledBy(String)` | Set `aria-labelledby` (references another element's id). |
 
 > Icon-only interactive components **must** call `ariaLabel(...)` — see the A11Y section of
-> [`holon-vaadin-flow-ui.md`](holon-vaadin-flow-ui.md).
+> [`holon-vaadin-ui.md`](holon-vaadin-ui.md).
 
 ---
 

@@ -151,7 +151,7 @@ import java.time.Instant;
 // ── Audit & version ──────────────────────────────────────────────────────────
 // IMPORTANT: use Instant (not LocalDateTime) for all timestamp fields so values
 // are stored and retrieved in UTC and can be converted to any user timezone at
-// display time.  See holon-vaadin-flow-ui.md §"Timezone-aware display".
+// display time.  See holon-vaadin-ui.md §"Timezone-aware display".
 
 @CreatedBy
 @DataPath("created_by")
@@ -249,7 +249,7 @@ unambiguous regardless of server location.
 
 - Flyway columns must be `TIMESTAMPTZ` (Postgres) or equivalent `TIMESTAMP WITH TIME ZONE`.
 - JVM startup: always pass `-Duser.timezone=UTC` (or set `spring.jpa.properties.hibernate.jdbc.time_zone=UTC` when Spring JPA is in use) to prevent driver-level timezone shifts.
-- **Display**: convert `Instant → ZonedDateTime` using the user's browser timezone captured via `ExtendedClientDetails` (see `holon-vaadin-flow-ui.md` §"Timezone-aware display").
+- **Display**: convert `Instant → ZonedDateTime` using the user's browser timezone captured via `ExtendedClientDetails` (see `holon-vaadin-ui.md` §"Timezone-aware display").
 - **Input**: when reading a `LocalDateTime` from a date-time picker, re-attach the user's `ZoneId` before saving: `picked.atZone(userZone).toInstant()`.
 - Never use `LocalDateTime.now()` for timestamps — use `Instant.now()` instead.
 
