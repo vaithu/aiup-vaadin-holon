@@ -27,7 +27,7 @@ All illustrative code lives inside `SKILL.md` / `references/` files as fenced sn
 │                                            #   test-case-implement, test-case-coverage
 │                                            # LOCAL additions: business-rules (GR-NNN), architecture-views (4+1)
 ├── aiup-holon/                              # Holon persistence layer + shared rules + harness
-│   ├── .claude-plugin/plugin.json           # depends on aiup-core, aiup-flyway (upstream)
+│   ├── .claude-plugin/plugin.json           # depends on aiup-core
 │   ├── .mcp.json
 │   ├── rules/
 │   │   ├── holon-stack.md                   # dependency allow/ban list + idioms + holon-saas multi-tenancy
@@ -35,13 +35,15 @@ All illustrative code lives inside `SKILL.md` / `references/` files as fenced sn
 │   │   ├── harness.md                       # the four layers + where a new rule belongs
 │   │   └── mcp-servers.md
 │   └── skills/
-│       ├── holon-persistence/               # Persistence layer (+ references/holon-saas-migrations.md addendum to /flyway-schema)
+│       ├── holon-flyway-schema/             # Migration layer: holon-saas schema per tenant + generator (copy of flyway-schema)
+│       ├── holon-persistence/               # Persistence layer (domain, Model, service)
 │       ├── holon-persistence-test/          # Persistence test layer
 │       ├── traceability-sensors/            # spec ↔ code link, enforced by JUnit
 │       ├── architecture-rules/              # holon-stack.md enforced by ArchUnit
 │       └── session-guards/                  # .claude/hooks — evidence before a turn ends
+├── aiup-flyway/  aiup-playwright/            # vendored upstream layer plugins (migration, E2E; 46db328)
 └── aiup-holon-vaadin/                       # Holon + Vaadin Flow UI layer
-    ├── .claude-plugin/plugin.json           # depends on aiup-core, aiup-holon, aiup-playwright (upstream)
+    ├── .claude-plugin/plugin.json           # depends on aiup-core, aiup-holon, aiup-playwright (vendored upstream)
     ├── .mcp.json                            # context7, Vaadin, JavaDocs, Playwright (no jOOQ/Karibu)
     └── skills/
         ├── holon-vaadin-flow-ui/            # UI layer: Holon Vaadin views
@@ -52,7 +54,7 @@ All illustrative code lives inside `SKILL.md` / `references/` files as fenced sn
 ```
 
 The layer skills are not run directly in a normal flow: `/stack` records them in
-`docs/architecture/stack.md` (Migration → `flyway-schema`, Persistence → `holon-persistence`,
+`docs/architecture/stack.md` (Migration → `holon-flyway-schema`, Persistence → `holon-persistence`,
 Service → `–` (thin UI + domain, record an ADR), UI → `holon-vaadin-flow-ui`, E2E → `playwright-e2e-test`), then
 `/use-case-implement` and `/use-case-test` run them. The deprecated combined-plugin commands
 (`/implement`, `/flyway-migration`, `/datastore-test`, `/holon-vaadin-test`, `/playwright-test`, `/coverage-check`)
@@ -111,8 +113,8 @@ only for specs whose status claims completion.
 | Phase        | Skill                    | Description                                                      |
 |--------------|--------------------------|------------------------------------------------------------------|
 | Construction | `/stack`                 | Record layers and the Holon skill per layer in `docs/architecture/stack.md` (core) |
-| Construction | `/use-case-implement UC-XXX` | Orchestrator (core): runs `flyway-schema` → `holon-persistence` → `holon-vaadin-flow-ui` |
-| Construction | `/flyway-schema` | Upstream layer skill (aiup-flyway); holon-saas folder rules in `holon-persistence/references/holon-saas-migrations.md` |
+| Construction | `/use-case-implement UC-XXX` | Orchestrator (core): runs `holon-flyway-schema` → `holon-persistence` → `holon-vaadin-flow-ui` |
+| Construction | `/holon-flyway-schema` | Layer: Flyway migrations for holon-saas (schema per tenant, generator). Upstream `/flyway-schema` (aiup-flyway) is vendored for non-saas projects |
 | Construction | `/holon-persistence`     | Layer: JavaBean, BeanPropertySet Model, `BeanDatastoreHelper` service |
 | Construction | `/holon-vaadin-flow-ui`       | Layer: Holon Vaadin views, Holon Auth guards |
 | Construction | `/implement-from-html`   | Infer entities, roles, Holon Vaadin components from an HTML mockup |

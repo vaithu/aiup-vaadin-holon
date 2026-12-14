@@ -8,7 +8,7 @@ its own `/implement`, `/flyway-migration`, `/datastore-test`, `/holon-vaadin-tes
 
 | Old command | New |
 |---|---|
-| `/flyway-migration` | upstream `/flyway-schema` (aiup-flyway); holon-saas folder rules: `holon-persistence/references/holon-saas-migrations.md` |
+| `/flyway-migration` | `/holon-flyway-schema` (holon-saas schema per tenant; plain projects: upstream `/flyway-schema`, plugin aiup-flyway) |
 | `/implement UC-XXX` | `/use-case-implement UC-XXX` → `holon-persistence` → `holon-vaadin-flow-ui` |
 | `/jpa-to-holon-domain` | `/holon-persistence` |
 | `/datastore-test` | `/holon-persistence-test`, run by `/use-case-test` |
