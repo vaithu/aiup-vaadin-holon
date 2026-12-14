@@ -40,7 +40,9 @@ Integer positionOf(T item, String text, QueryFilter filter, QuerySort sort); // 
   and declares only `defaultSort()`, `search(String)`, optional `beforeSave(T)` and `resource()` (the permission name,
   default the lower-case class name). It supplies `fetch`, `count` (the unfiltered count is cached a few seconds),
   `count(key, filter)` for KPI cards, `positionOf`, `findById`, `findFirst`, and `save` (enforces
-  `<resource>:CREATE|UPDATE` through `AccessPolicy`, then `EntityManager.merge`). Add the dependency explicitly; it is
+  `<resource>:CREATE|UPDATE` through `AccessPolicy`, then `EntityManager.merge`). **A project service overrides `save`**: same
+  `AccessPolicy` check, then `BeanDatastoreHelper.save`, then `discardKeptFigures()`, so no `EntityManager` write
+  (the recipe is in `holon-persistence` Step 5, "A service the screen builders read from"). Add the dependency explicitly; it is
   not pulled in by `iyen-core`. Queries of your own still use `BeanDatastoreHelper`. The demo module no longer has its own copy.
 - Reads of the list header, KPI cards and summaries use a bounded `count(filter)` query, never a row total.
 
