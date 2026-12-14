@@ -77,7 +77,7 @@ documents, use-case and test-case statuses, blocking questions, the last Git
 tag) and names the next command with its reason. It is read-only and never
 runs the command itself.
 
-Use `/adr "<decision>"` for architectural decisions that could reasonably have
+Use `/architecture-decision "<decision>"` for architectural decisions that could reasonably have
 gone another way. ADRs are stored under `docs/architecture/adr/` and preserve
 the rationale; business rules belong in requirements, use cases, or the shared
 business-rule catalogue instead.
@@ -95,21 +95,21 @@ edits a document; fix its findings with the skill that owns the file.
 
 For a new feature, follow this order:
 
-1. `/flyway-migration` creates the schema migration from
+1. `/holon-flyway-schema` creates the schema migration from
    `docs/entity_model.md`.
-2. `/implement UC-XXX` reads the use-case specification and entity model and
+2. `/use-case-implement UC-XXX` reads the use-case specification and entity model and
    creates the feature's domain model, persistence, view, and security wiring.
-3. Use `/datastore-test UC-XXX` for persistence behavior and
-   `/holon-vaadin-test UC-XXX` for server-side Vaadin view behavior.
+3. Use `/holon-persistence-test UC-XXX` for persistence behavior and
+   `/holon-vaadin-ui-test UC-XXX` for server-side Vaadin view behavior.
 4. Create an end-to-end journey with `/test-case`, then implement it with
-   `/playwright-test TC-XXX`.
+   `/holon-e2e-test TC-XXX`.
 
 The database schema comes before Java model code so the bean property paths and
 database columns stay aligned. If a mockup is the starting point,
 `/implement-from-html <file>` can help infer the feature artifacts, and
 `/specify-from-html <file>` produces only the specifications and migrations so
 they can be reviewed before any code is written. The
-`/jpa-to-holon-domain` and `/jpa-to-holon-views` skills are migration aids for
+`/holon-persistence` and `/jpa-to-holon-views` skills are migration aids for
 existing JPA entities and views, not the default path for new features.
 `/ai-assistant UC-XXX` is an optional skill for adding a chat assistant backed
 by the use case's Holon Datastore data.
@@ -123,7 +123,7 @@ When the project is ready for enforcement, install the harness:
   journeys, and shared business-rule links.
 - `/architecture-rules` turns the Holon stack conventions into ArchUnit and
   source-level checks.
-- `/coverage-check UC-XXX` or `/coverage-check TC-XXX` audits whether the tests
+- `/use-case-coverage UC-XXX` or `/use-case-coverage TC-XXX` audits whether the tests
   meaningfully cover the spec before its status claims completion.
 - `/session-guards` installs Claude Code hooks that require fresh verification
   evidence during a session. CI remains the backstop for all contributors.
@@ -143,7 +143,7 @@ ready for acceptance, record what a tester reports, and close the round. On
 close, the skill proposes for `Done` every use case that is `Tested`, has
 every acceptance row `Pass`, and has no blocking open question, and asks for
 confirmation — it never sets `Done` on its own. For a use case closing a
-round, run `/coverage-check UC-XXX` first: a passed acceptance row shows a
+round, run `/use-case-coverage UC-XXX` first: a passed acceptance row shows a
 tester saw the right screen, not that the test behind it asserts anything.
 
 Once use cases reach `Done`, `/release-notes <version>` compares the
@@ -212,7 +212,7 @@ the stack rules for exact artifact versions and setup requirements.
 | `/business-rules` | Extract rules shared by multiple use cases |
 | `/test-case UC-XXX UC-YYY` | Document a cross-use-case end-to-end journey |
 | `/open-questions [OQ-NNN]` | Record, review, and resolve unanswered specification decisions |
-| `/adr "<decision>"` | Record an immutable architectural decision, optionally linked to an NFR/constraint |
+| `/architecture-decision "<decision>"` | Record an immutable architectural decision, optionally linked to an NFR/constraint |
 | `/spec-review [UC-XXX\|TC-XXX]` | Read-only check that specifications are consistent with each other |
 | `/acceptance-protocol` | Run a user acceptance round and propose use cases for `Done` |
 | `/release-notes <version>` | Write user-facing release notes from the specifications, not commits |
@@ -224,19 +224,19 @@ the stack rules for exact artifact versions and setup requirements.
 
 | Skill | Use |
 |---|---|
-| `/flyway-migration` | Create Flyway migrations from the entity model |
-| `/implement UC-XXX` | Implement a use case with Holon and Vaadin |
+| `/holon-flyway-schema` | Create Flyway migrations from the entity model |
+| `/use-case-implement UC-XXX` | Implement a use case with Holon and Vaadin |
 | `/implement-from-html <file>` | Infer feature artifacts from an HTML mockup |
 | `/specify-from-html <file>` | From an HTML mockup, write every spec doc and the Flyway migrations — no code, no tests |
-| `/jpa-to-holon-domain [EntityName]` | Migrate an existing JPA entity to the Holon domain pattern |
+| `/holon-persistence [EntityName]` | Migrate an existing JPA entity to the Holon domain pattern |
 | `/jpa-to-holon-views [EntityName]` | Create responsive Holon/Vaadin views for an existing entity |
 | `/ai-assistant UC-XXX` | Add an AI chat assistant with read-only Holon Datastore access |
-| `/datastore-test UC-XXX` | Test persistence using JUnit, Testcontainers, and Flyway |
-| `/holon-vaadin-test UC-XXX` | Test Vaadin views server-side without a browser |
-| `/playwright-test UC-XXX` or `/playwright-test TC-XXX` | Add browser-based use-case or journey tests |
+| `/holon-persistence-test UC-XXX` | Test persistence using JUnit, Testcontainers, and Flyway |
+| `/holon-vaadin-ui-test UC-XXX` | Test Vaadin views server-side without a browser |
+| `/holon-e2e-test UC-XXX` or `/holon-e2e-test TC-XXX` | Add browser-based use-case or journey tests |
 | `/traceability-sensors` | Install executable spec-to-test traceability checks |
 | `/architecture-rules` | Enforce stack and source conventions |
-| `/coverage-check UC-XXX` or `/coverage-check TC-XXX` | Audit meaningful test coverage before asserting completion |
+| `/use-case-coverage UC-XXX` or `/use-case-coverage TC-XXX` | Audit meaningful test coverage before asserting completion |
 | `/session-guards` | Require verification evidence in Claude Code sessions |
 
 ## Repository contents

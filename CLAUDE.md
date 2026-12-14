@@ -18,33 +18,43 @@ All illustrative code lives inside `SKILL.md` / `references/` files as fenced sn
 ├── aiup-core/                               # stack-agnostic core methodology and skills
 │   ├── .claude-plugin/plugin.json
 │   ├── .mcp.json                            # context7 only
-│   ├── agents/
-│   │   └── spec-reviewer.md                 # read-only semantic reviewer (drives /spec-review Part B)
-│   └── skills/                              # requirements, entity-model, use-case-diagram, business-process, use-case-spec, open-questions, business-rules, test-case, architecture-views, adr, spec-review, acceptance-protocol, release-notes, next, user-guide, reverse-engineer
-└── aiup-vaadin-holon/                       # Holon Platform + Vaadin Flow construction plugin
+│   ├── agents/                              # spec-reviewer, uc-coverage-layered (vendored from upstream)
+│   └── skills/                              # VENDORED from AI-Unified-Process/marketplace aiup-core 3.30.1 (46db328):
+│                                            #   requirements, entity-model, use-case-diagram, business-process, use-case-spec,
+│                                            #   open-questions, test-case, architecture-decision, spec-review, acceptance-protocol,
+│                                            #   release-notes, next, user-guide, reverse-engineer,
+│                                            #   stack, use-case-implement, use-case-test, use-case-coverage,
+│                                            #   test-case-implement, test-case-coverage
+│                                            # LOCAL additions: business-rules (GR-NNN), architecture-views (4+1)
+└── aiup-vaadin-holon/                       # Holon Platform + Vaadin Flow LAYER skills (plug into /use-case-implement etc.)
     ├── .claude-plugin/plugin.json
     ├── .mcp.json                            # context7, Vaadin, JavaDocs, Playwright (no jOOQ/Karibu)
-    ├── agents/
-    │   └── uc-coverage.md                   # read-only coverage auditor (drives /coverage-check)
     ├── rules/
     │   ├── holon-stack.md                   # dependency allow/ban list + idioms + holon-saas multi-tenancy
     │   ├── country-variation.md             # where country-dependent rules live (GR-NNN, per country)
     │   ├── harness.md                       # the four layers + where a new rule belongs
     │   └── mcp-servers.md
     └── skills/
-        ├── flyway-migration/
-        ├── implement/                       # /implement UC-XXX
-        ├── implement-from-html/             # /implement-from-html <file>
+        ├── holon-flyway-schema/             # Migration layer (holon-saas: schema per tenant)
+        ├── holon-persistence/               # Persistence layer: entity, Model, BeanDatastoreHelper service
+        ├── holon-vaadin-ui/                 # UI layer: Holon Vaadin views
+        ├── holon-persistence-test/          # Persistence test layer
+        ├── holon-vaadin-ui-test/            # UI test layer (Browserless)
+        ├── holon-e2e-test/                  # E2E layer (Playwright)
+        ├── implement-from-html/  implement-master-detail/  jpa-to-holon-views/   # Holon extras
         ├── specify-from-html/               # /specify-from-html <file> — specs + migrations, no code/tests
-        ├── ai-assistant/              # /ai-assistant UC-XXX (free vaadin-ai-core-flow + Holon Datastore)
-        ├── traceability-sensors/             # spec ↔ code link, enforced by JUnit
-        ├── architecture-rules/               # holon-stack.md enforced by ArchUnit
-        ├── coverage-check/                   # audit a UC/TC before its Status claims Done
-        ├── session-guards/                   # .claude/hooks — evidence before a turn ends
-        ├── datastore-test/
-        ├── holon-vaadin-test/
-        └── playwright-test/
+        ├── ai-assistant/                    # /ai-assistant UC-XXX (free vaadin-ai-core-flow + Holon Datastore)
+        ├── traceability-sensors/            # spec ↔ code link, enforced by JUnit
+        ├── architecture-rules/              # holon-stack.md enforced by ArchUnit
+        └── session-guards/                  # .claude/hooks — evidence before a turn ends
 ```
+
+The layer skills are not run directly in a normal flow: `/stack` records them in
+`docs/architecture/stack.md` (Migration → `holon-flyway-schema`, Persistence → `holon-persistence`,
+Service → `–` (thin UI + domain, record an ADR), UI → `holon-vaadin-ui`, E2E → `holon-e2e-test`), then
+`/use-case-implement` and `/use-case-test` run them. The deprecated combined-plugin commands
+(`/implement`, `/flyway-migration`, `/datastore-test`, `/holon-vaadin-test`, `/playwright-test`, `/coverage-check`)
+no longer exist; see `docs/migration.md`.
 
 ## Plugin Architecture
 
@@ -86,7 +96,7 @@ only for specs whose status claims completion.
 | Any          | `/open-questions`  | Track unresolved behavior and assumptions in `docs/open_questions.md` |
 | Construction | `/business-rules`  | Maintain the shared `GR-NNN` rule catalogue (`docs/business_rules.md`) |
 | Construction | `/test-case`       | Write an end-to-end test case (TC-*) chaining several use cases |
-| Any          | `/adr`             | Record an architecture decision as `ADR-NNN-*.md`, optionally linked to an NFR/constraint |
+| Any          | `/architecture-decision`             | Record an architecture decision as `ADR-NNN-*.md`, optionally linked to an NFR/constraint |
 | Any          | `/spec-review`     | Read-only check that `docs/` is internally consistent (dangling ids, blocking open questions, contradictions) |
 | Transition   | `/acceptance-protocol` | Run a user acceptance round in `docs/acceptance/` and propose use cases for `Done` |
 | Transition   | `/release-notes`   | Write user-facing release notes from the specifications since the last Git tag |
@@ -98,17 +108,20 @@ only for specs whose status claims completion.
 
 | Phase        | Skill                    | Description                                                      |
 |--------------|--------------------------|------------------------------------------------------------------|
-| Construction | `/flyway-migration`      | Create Flyway V*.sql migrations from `docs/entity_model.md`      |
-| Construction | `/implement UC-XXX`      | Implement a use case: JavaBean, BeanPropertySet, Datastore service, Holon Vaadin view, Holon Auth guards |
+| Construction | `/stack`                 | Record layers and the Holon skill per layer in `docs/architecture/stack.md` (core) |
+| Construction | `/use-case-implement UC-XXX` | Orchestrator (core): runs `holon-flyway-schema` → `holon-persistence` → `holon-vaadin-ui` |
+| Construction | `/holon-flyway-schema`   | Layer: Flyway migrations from `docs/entity_model.md`, holon-saas schema-per-tenant |
+| Construction | `/holon-persistence`     | Layer: JavaBean, BeanPropertySet Model, `BeanDatastoreHelper` service |
+| Construction | `/holon-vaadin-ui`       | Layer: Holon Vaadin views, Holon Auth guards |
 | Construction | `/implement-from-html`   | Infer entities, roles, Holon Vaadin components from an HTML mockup |
 | Elaboration  | `/specify-from-html`     | From an HTML mockup: vision (only if needed), requirements, entity model, use case diagram + specs, shared rules, open questions, Flyway migrations — no code, no tests |
 | Construction | `/ai-assistant UC-XXX`   | Add an AI-powered chat assistant (free `vaadin-ai-core-flow`: `AIOrchestrator`, `MessageList`/`MessageInput`, `SpringAILLMProvider`) backed by a Holon `Datastore` custom `AIController`/`DatabaseProvider`; no commercial AI controllers |
-| Construction | `/datastore-test UC-XXX` | JUnit 5 + Testcontainers Postgres + Flyway + Holon Datastore integration tests |
-| Construction | `/holon-vaadin-test UC-XXX` | Server-side Vaadin Browserless unit tests (vaadin-testbench-unit-junit) |
-| Construction | `/playwright-test UC-XXX`| Browser E2E tests via Playwright                                 |
+| Construction | `/holon-persistence-test UC-XXX` | JUnit 5 + Testcontainers Postgres + Flyway + Holon Datastore integration tests |
+| Construction | `/holon-vaadin-ui-test UC-XXX` | Server-side Vaadin Browserless unit tests (vaadin-testbench-unit-junit) |
+| Construction | `/holon-e2e-test UC-XXX`| Browser E2E tests via Playwright                                 |
 | Construction | `/traceability-sensors`  | Install the JUnit sensors that fail the build when `docs/` and the tests disagree |
 | Construction | `/architecture-rules`    | Turn `holon-stack.md` into ArchUnit rules (banned imports, injection, layers, test naming) |
-| Transition   | `/coverage-check UC-XXX` | Read-only audit of whether a UC/TC is really covered, before its `Status:` claims `Done` |
+| Transition   | `/use-case-coverage UC-XXX` | Read-only audit of whether a UC/TC is really covered, before its `Status:` claims `Done` |
 | Transition   | `/session-guards`        | Install `.claude/hooks` — no turn ends, and no `Status:` is raised, without evidence |
 
 ## The Holon-only Rule (enforced in every construction SKILL.md)
@@ -152,10 +165,10 @@ grep -rL 'Constraints' aiup-vaadin-holon/skills/
 python3 -c "import json; json.load(open('.claude-plugin/marketplace.json'))"
 
 # 4. BeanPropertySet in bean-model.md
-grep -l 'BeanPropertySet' aiup-vaadin-holon/skills/implement/references/bean-model.md
+grep -l 'BeanPropertySet' aiup-vaadin-holon/skills/holon-persistence/references/bean-model.md
 
 # 5. AuthContext in security-patterns.md
-grep -l 'AuthContext' aiup-vaadin-holon/skills/implement/references/security-patterns.md
+grep -l 'AuthContext' aiup-vaadin-holon/skills/holon-vaadin-ui/references/security-patterns.md
 
 # 6. The commercial Vaadin AI extensions must never be referenced as an allowed dependency
 #    (the ai-assistant skill uses the free vaadin-ai-core-flow only)

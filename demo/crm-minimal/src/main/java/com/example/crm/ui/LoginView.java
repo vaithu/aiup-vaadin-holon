@@ -5,8 +5,6 @@ import com.holonplatform.multitenant.TenantDetails;
 import com.holonplatform.multitenant.TenantDetailsLoader;
 import com.holonplatform.vaadin.flow.components.Components;
 import com.holonplatform.vaadin.flow.components.SingleSelect;
-import com.iyensoft.vaadin.flow.components.SignInPage;
-import com.iyensoft.vaadin.flow.components.builders.SignInPageBuilder;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.data.provider.ListDataProvider;

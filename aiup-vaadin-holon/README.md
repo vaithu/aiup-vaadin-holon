@@ -215,7 +215,7 @@ docs/
 ├── use_cases/UC-NNN-*.md
 ├── test_cases/TC-NNN-*.md
 ├── architecture/             ← 4+1 views (/architecture-views)
-└── adr/ADR-NNN-*.md          ← decisions (/adr)
+└── adr/ADR-NNN-*.md          ← decisions (/architecture-decision)
 
 .claude/
 ├── settings.json             ← wires the hooks (/session-guards)
