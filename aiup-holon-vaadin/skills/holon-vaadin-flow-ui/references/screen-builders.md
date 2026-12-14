@@ -40,10 +40,9 @@ Integer positionOf(T item, String text, QueryFilter filter, QuerySort sort); // 
   and declares only `defaultSort()`, `search(String)`, optional `beforeSave(T)` and `resource()` (the permission name,
   default the lower-case class name). It supplies `fetch`, `count` (the unfiltered count is cached a few seconds),
   `count(key, filter)` for KPI cards, `positionOf`, `findById`, `findFirst`, and `save` (enforces
-  `<resource>:CREATE|UPDATE` through `AccessPolicy`, then `EntityManager.merge`). **A project service overrides `save`**: same
-  `AccessPolicy` check, then `BeanDatastoreHelper.save`, then `discardKeptFigures()`, so no `EntityManager` write
-  (the recipe is in `holon-persistence` Step 5, "A service the screen builders read from"). Add the dependency explicitly; it is
-  not pulled in by `iyen-core`. Queries of your own still use `BeanDatastoreHelper`. The demo module no longer has its own copy.
+  `<resource>:CREATE|UPDATE` through `AccessPolicy`, then `persist(T)`, which merges by default). **Never override `save`**; to
+  write through `BeanDatastoreHelper`, override `persist(T)` only (`holon-persistence` Step 5). Add the dependency
+  explicitly; it is not pulled in by `iyen-core`. Queries of your own still use `BeanDatastoreHelper`.
 - Reads of the list header, KPI cards and summaries use a bounded `count(filter)` query, never a row total.
 
 ## Screen elements a list declares
@@ -123,16 +122,21 @@ to special-case in the view.
 
 The builders show New/Edit by `AccessPolicy` (`iyen-core`, permission `<resource>:CREATE|UPDATE`; the form's
 `.resource(...)` and the list's `.requires(...)` use the same name). **Install one bridge** so there is a single source of
-truth, the Holon `AuthContext`:
+truth:
 
 ```java
-// once, at startup (shared package); AuthContext is com.holonplatform.auth.AuthContext
-AccessPolicy.use(AccessPolicy.of(permission -> authContext.isPermitted(permission)));
+// once, at startup (shared package). holon-saas: tenant permission engine and tenant-scoped counts.
+@Bean ApplicationRunner accessWiring(TenantPermissionService permissions) {
+    return args -> {
+        AccessPolicy.use(permissions::currentUserHasPermission);
+        EntityService.useCacheScope(() -> TenantContext.currentTenantId().orElse(""));
+    };
+}
 ```
 
-Resolve `authContext` the way `references/security-patterns.md` does for the current session. Keep `@Authenticate` /
-`@RolesAllowed` on every route class. The UI only mirrors the policy: the service enforces it (`<resource>:CREATE` /
-`:UPDATE`) whatever the UI showed. Never put a permission check in a view that the service does not repeat.
+A project without holon-saas asks Holon `AuthContext.isPermitted(permission)` instead and installs no cache scope. Keep
+`@Authenticate` / `@RolesAllowed` on every route class. The UI only mirrors the policy; the base `EntityService.save`
+enforces it. **Without `useCacheScope` a multi-tenant app shows one tenant the cached counts of another.**
 
 ## Fallback
 

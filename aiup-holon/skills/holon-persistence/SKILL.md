@@ -289,40 +289,33 @@ public class CountryService {
 ### A service the screen builders read from
 
 When the feature has a list, detail or form screen (`holon-vaadin-flow-ui`), the service extends
-`com.iyensoft.vaadin.flow.spring.EntityService<T>` (`iyen-spring`) for the **reads** (`fetch`, `count`, `positionOf`,
-`findById`, `findFirst`) and **overrides `save`** so that the write goes through `BeanDatastoreHelper`, never the
-inherited `EntityManager.merge`. The permission check stays: not every user may save, and the UI only hides the buttons.
+`com.iyensoft.vaadin.flow.spring.EntityService<T>` (`iyen-spring`) and declares only what is specific to the entity.
+The base class supplies the lazy reads, `save` with its permission check, and the cached counts; **never override
+`save`**.
 
 ```java
 @Service
 public class CustomerService extends EntityService<Customer> {
 
-    private final BeanDatastoreHelper<Customer> helper;
-
     public CustomerService(Datastore datastore) {
         super(datastore, Customer.class, DataTarget.named("customer"));
-        this.helper = BeanDatastoreHelper.of(BeanDatastore.of(datastore), Customer.class);
     }
 
     @Override protected QuerySort defaultSort() { return CustomerModel.NAME.asc(); }
     @Override protected QueryFilter search(String text) { return CustomerModel.NAME.containsIgnoreCase(text); }
-    @Override protected String resource() { return "customers"; }   // equals the form's .resource(...) and the list's .requires(...)
-
-    @Override
-    @Transactional
-    public Customer save(Customer customer) {
-        AccessPolicy.current().require(AccessPolicy.key(resource(),
-                customer.getId() == null ? AccessPolicy.CREATE : AccessPolicy.UPDATE));   // UC-XXX BR-YYY when a rule
-        beforeSave(customer);
-        Customer saved = helper.save(customer).getResult().orElse(customer);
-        discardKeptFigures();
-        return saved;
-    }
+    @Override protected String resource() { return "customers"; }  // same name as the form's .resource(...) and the list's .requires(...)
+    @Override protected void beforeSave(Customer c) { /* derive defaults; UC-XXX BR-YYY when a rule */ }
 }
 ```
 
-`AccessPolicy` is installed once and delegates to Holon `AuthContext` (see `screen-builders.md`, "Permissions"). A save by a
-user without `<resource>:CREATE|UPDATE` throws `SecurityException` before any write.
+- **Permission:** `save` requires `<resource>:CREATE` (id null) or `:UPDATE` through `AccessPolicy`, whatever the UI
+  showed. `AccessPolicy` is installed once and, in a holon-saas project, asks the tenant permission engine (see
+  `screen-builders.md`, "Permissions"). Do not repeat the check in the service, and use `@RequiresPermission` (holon-saas
+  aspect) only on operations that are not create/update (approve, export).
+- **Write path:** the default `persist(T)` merges through the entity manager (library code, not project code). A service that
+  prefers `BeanDatastoreHelper` overrides `persist(T)` only: `return helper.save(e).getResult().orElse(e);`.
+- **Tenant isolation:** schema-per-tenant routing already scopes every query to the tenant. The kept counts are scoped by
+  `EntityService.useCacheScope(...)`, installed once at startup in a holon-saas project (see `screen-builders.md`).
 
 Imports: `com.holonplatform.core.datastore.Datastore`,
 `com.holonplatform.core.datastore.beans.BeanDatastore`,
