@@ -1,43 +1,30 @@
 ---
 name: use-case-spec
 description: >
-  Creates detailed use case specification documents with actors, preconditions,
-  main success scenarios, alternative flows, postconditions, and business rules.
-  Use when the user asks to "write a use case", "specify a use case", "document
+  Creates and updates detailed use case specification documents (docs/use_cases/UC-XXX-*.md)
+  with actors, trigger, preconditions, main success scenarios, alternative flows,
+  postconditions, and business rules, clarifies open questions first, links the
+  requirements each use case realizes, and validates every file with a bundled
+  script. Use when the user asks to "write a use case", "specify a use case", "document
   system behavior", "define scenarios", "write a functional spec", or mentions
   use case specification, acceptance criteria, or user scenarios. Also trigger
-  whenever the task is to write use case specification documents for the use
-  cases in a use case diagram (e.g. docs/use_cases.puml) — including phrasings
-  like "detailed use case specifications before writing any code", "one file
-  per use case", or a request to cover the happy path, alternative flows,
-  postconditions, and business rules for each use case.
+  whenever the task is to write specification documents for the use cases in a
+  use case diagram (e.g. docs/use_cases.puml), one file each, including a
+  request to cover the happy path, alternative flows, postconditions, and
+  business rules for each use case.
 ---
 
+<!--
+Copyright 2025-2026 Simon Martinelli and the AI Unified Process contributors.
+Part of the AI Unified Process — https://unifiedprocess.ai
+Licensed under the Apache License, Version 2.0. See LICENSE and NOTICE.
+-->
+
 # Use Case Specification
-
-## Prerequisites
-
-Before starting, verify that both of these artifacts exist in the project:
-
-| Required artifact | Created by |
-|---|---|
-| `docs/requirements.md` | `/requirements` |
-| `docs/use_cases.puml` | `/use-case-diagram` |
-
-If either file is missing, **stop** and tell the user which skill to run first:
-> "`docs/requirements.md` not found — run `/requirements` first." (if requirements is missing)  
-> "`docs/use_cases.puml` not found — run `/use-case-diagram` first." (if the diagram is missing)
-
-Do not attempt to infer or recreate the missing document.
 
 ## Instructions
 
 Create or update use case specification documents for $ARGUMENTS in `docs/use_cases/`. Each use case describes a complete interaction between an actor and the system to achieve a goal.
-
-If a requirement or stakeholder input leaves a material behavior undecided,
-record it with `/open-questions` in `docs/open_questions.md`. Do not turn a
-guess into a definitive flow or business rule. A blocking question pauses only
-the affected behavior; continue with independent parts of the specification.
 
 ## File naming (do this exactly)
 
@@ -47,11 +34,14 @@ One file per use case, written to `docs/use_cases/UC-XXX-<kebab-case-name>.md` w
 - `<kebab-case-name>` is the use case **name taken verbatim from the use case
   diagram** (`docs/use_cases.puml`), lowercased with spaces replaced by hyphens.
   Do not paraphrase, expand, or reorder the words.
+- In a project split by module (`docs/use_cases.puml` is a `@startuml Modules` overview), the file goes into the
+  folder of the module whose diagram holds the use case: a use case of `docs/use_cases/billing/use_cases.puml` is
+  written to `docs/use_cases/billing/UC-XXX-<kebab-case-name>.md`.
 
 | Use case name in diagram | Correct filename                     |
 |--------------------------|--------------------------------------|
 | `Register Account`       | `docs/use_cases/UC-001-register-account.md` |
-| `Log In`                 | `docs/use_cases/UC-002-log-in.md`    |
+| `Check In Guest`         | `docs/use_cases/UC-002-check-in-guest.md` (never `checkin-guest`) |
 | `Place Order`            | `docs/use_cases/UC-001-place-order.md` |
 
 ## Scope: one or many use cases
@@ -59,81 +49,185 @@ One file per use case, written to `docs/use_cases/UC-XXX-<kebab-case-name>.md` w
 - If the task names a single use case (e.g. "write UC-001 Place Order"), produce
   **only** that one file. Do not create specs for other use cases in the diagram.
 - If the task asks for "all use cases" or names several, produce **one file per
-  use case**, and number IDs **globally across all files in this task**:
+  use case**:
   - `UC-XXX` IDs come from the diagram and never repeat.
-  - `BR-XXX` business-rule IDs are unique across **every** file — they do **not**
-    restart at `BR-001` in the second file. If UC-001 ends at `BR-003`, UC-002
-    starts at `BR-004`.
+  - `BR-XXX` business-rule IDs are **unique within their own file only** and
+    **restart at `BR-001` in every file** — the use case is the namespace. When
+    referring to a rule of another use case, qualify it with the use case id
+    (e.g. "UC-005 BR-002"), never by the bare rule id.
 
 ## DO NOT
 
-- Write vague or incomplete scenarios
-- Skip numbering steps in the Main Success Scenario
-- Omit alternative flows for error conditions
-- Leave postconditions undefined
-- Mix multiple use cases in one document
-- Use technical implementation details in the flow steps
+- Mix multiple use cases in one document, or skip numbering the steps of the Main Success Scenario
+- Use technical implementation details in the flow steps (see "Step writing guidelines")
+- Invent an alternative flow, a precondition, or a postcondition only to fill a section
+- Write an alternative flow for an exotic failure that a domain expert would not recognize as realistic for this business
+
+The rules for each section are in the workflow step that writes it.
 
 ## Template
 
 Use [references/use-case.md](references/use-case.md) as the document structure, and
-see [references/example.md](references/example.md) for a complete worked example.
+see [references/example.md](references/example.md) for a complete worked example —
+actor-focused steps, alternative flows that reference specific step numbers, and
+success postconditions paired with failure postconditions written as minimum guarantees. These paths are relative to the folder
+containing this SKILL.md, not to the project root.
+
+The normative definition of the format — including the German variant and the
+accepted alternative forms and extensions — is
+[references/format-spec.md](references/format-spec.md); what goes into the Overview lines and the failure
+postconditions is in [references/overview-and-postconditions.md](references/overview-and-postconditions.md). A machine check of both
+the structure and the rules of this skill is bundled as
+[scripts/validate_use_case.py](scripts/validate_use_case.py).
+
+## Step writing guidelines
+
+| Do                                  | Don't                                         |
+|-------------------------------------|-----------------------------------------------|
+| "User saves the reservation"        | "User clicks the blue Save button"            |
+| "System displays error message"     | "System throws ValidationException"           |
+| "System stores the reservation"     | "System executes INSERT INTO reservations..." |
+| "System sends a confirmation email" | "System opens an SMTP connection to sendmail" |
+| "System securely stores the password" | "System hashes the password with bcrypt/SHA + salt" |
+| "System signs the user in"          | "System issues a JWT / signs a token with expiry" |
+
+Steps describe **what** the actor and system achieve, never **how** it is
+implemented. Keep out protocol and infrastructure terms (SMTP, JWT, bcrypt,
+hashing, SQL/INSERT/SELECT, HTTP verbs, class and exception names) — those belong
+in the implementation, not the specification.
 
 ## Workflow
 
-1. Read the `docs/requirements.md` and `docs/use_cases.puml`.
+1. Read the `docs/requirements.md` and `docs/use_cases.puml` — with modules, also the module diagrams
+   `docs/use_cases/*/use_cases.puml` — and `docs/glossary.md` when it exists. Use the
+   glossary's terms for actors, business objects, and states, and never a synonym listed in its Avoid column; a new
+   domain term the use case needs goes into the glossary (see `/requirements`).
 2. Determine the set of use cases to document (one, several, or all in the
    diagram — see "Scope" above). Take each `UC-XXX` ID and name from the diagram.
-3. Use TodoWrite to track progress — one item per use case file.
-4. For each use case, derive the filename with the rule in "File naming" above.
-5. Write the Overview section: `Use Case ID`, primary actor, goal, a `Status`
-   from the template's list, and, when `docs/requirements.md` exists, the
-   `Requirements:` line naming the `FR-`/`NFR-`/`C-` ids this use case realizes.
-6. Define preconditions — verifiable facts that must be true before the use case starts.
-   When a precondition needs data or state that another use case produces, name
-   that use case, e.g. `At least one customer exists (UC-002 Create Customer).`
-   The referenced use case must have a **lower** ID; if it does not, the diagram
-   is out of lifecycle order — fix it with `/use-case-diagram` ("Ordering IDs")
-   instead of writing a forward dependency.
-7. Write the Main Success Scenario as numbered steps (start at 1, no gaps),
+   Before writing, ask of each one: *is this use case a complete goal that the primary
+   actor would recognize as valuable?* A subfunction ("Validate METAR", "Load NOTAM",
+   "Persist Result") is a step of a larger user goal ("Determine Airport Suitability"),
+   and a summary ("Manage Flight Operations") spans several; one actor adding, changing,
+   and removing one business object ("Manage Catalog") is a user goal, not a summary. A scenario that hands the
+   work over to another role, waits for an outside event or a deadline, or runs branches
+   in parallel for different actors is a summary, too: its parts are separate user goals,
+   and the flow between them is a business process in BPMN (`docs/processes/`, written by
+   `/business-process`), not a
+   section of the use case. Do not rename, merge, or
+   split use cases yourself — the ids belong to the diagram. Write the specification,
+   then tell the user which use case looks like a subfunction or a summary, name the
+   user goal it belongs to, and hand off to `/use-case-diagram`. A subfunction that the
+   diagram draws as an `<<include>>` shared by several use cases is intended; leave it.
+3. **Clarify before writing.** Scan the sources for each use case with
+   [references/clarify-checklist.md](references/clarify-checklist.md) and ask the user the questions whose answer
+   changes the specification and has no reasonable default — at most five per use case, the most important first, each
+   with a recommended option. Write the answers into the steps, flows, and rules they affect, never into a questions
+   section. Decide everything else with the best default and report it as an assumption (step 16). When no one can
+   answer — a pipeline run, a host without a way to ask, or the user said not to ask — take the recommended option for
+   every question and report it as an assumption as well. Never ask about implementation choices; they do not belong in
+   a use case. For the questions of `docs/open_questions.md` on the use case — resolving the answered ones, asking the
+   open ones, recording your assumptions, withdrawing the ones that no longer apply — follow the section "In the Clarify
+   Step of a Specification Skill" of `/open-questions` — locate it with a glob for `**/*open-questions/SKILL.md`; the
+   folder may carry a host prefix such as `tessl__open-questions`. It is the only file under `docs/` besides the
+   specifications and the glossary that this skill writes.
+   A rule that two or more use cases must honour is stated **once**: run `/business-rules` to lift it into
+   `docs/business_rules.md` as a `GR-XXX` and leave the local `BR-XXX` heading pointing at it with a `Realizes [...]` link.
+4. Use TodoWrite to track progress — one item per use case file.
+5. For each use case, derive the filename with the rule in "File naming" above.
+6. Write the Overview section — `Use Case ID`, primary actors, secondary actors, goal, trigger, and a `Status` from
+   the status values of [references/format-spec.md](references/format-spec.md), then the Requirements line and,
+   when the use case is not offered through every entry point, the Layers line, then the Mockup line when the user
+   named a mockup or the document already has one, then the API line when the user named the operation of an agreed
+   API contract or the document already has one. Read
+   [references/overview-and-postconditions.md](references/overview-and-postconditions.md) first: it defines who
+   is a primary or secondary actor, what makes a trigger an event rather than a precondition, how the
+   Requirements line links the catalog, which values the Layers line takes, and what the Mockup and API lines hold.
+7. Define preconditions — verifiable facts that must be true before the use case starts. They are
+   states the system has already established (often by another use case), never events or actor
+   actions, and the use case does not check them again. **A precondition must not describe a
+   condition that is established or evaluated during the use case**: when the fact depends on input
+   the actor gives in a step ("a room is available *for the requested dates*"), when a step checks
+   it, or when an alternative flow handles its violation, it is not a precondition but a condition
+   to handle in the Main Success Scenario and its alternative flow. Keep the stable state it rests
+   on instead (`Room inventory is configured`).
+8. Write the Main Success Scenario as numbered steps (start at 1, no gaps),
    alternating actor action and system response, ending with the goal achieved.
-8. Identify **all** meaningful alternative flows (error conditions, optional paths,
-   exceptional situations) — most real use cases have two or more. Each one must:
+9. Analyze **every** Main Success Scenario step for meaningful alternative or exception
+   conditions — can the actor decide differently, can the input be invalid, can a check fail,
+   can an external system refuse or not answer? Document every extension you identify (error
+   conditions, optional paths, exceptional situations); most real use cases have two or more.
+   Each one must:
    - name a **Trigger** that references a specific main-scenario step number,
      written as `(step N)` (e.g. `Payment is declined (step 7)`); and
    - end with either `Use case continues at step N.` or `Use case ends.`
-9. Define postconditions for both success and failure (both subsections non-empty).
-10. Document applicable business rules with `BR-XXX` IDs. When writing more than one
-    use case in this task, keep `BR-XXX` IDs unique across all files (never restart
-    at `BR-001` — see "Scope").
-11. Write each use case to its **own** file completely before moving to the next —
+
+   Document only conditions that are **realistic for the business**: a domain expert would recognize
+   them and expect the system to handle them (a declined payment, a sold-out room, a duplicate email).
+   An exotic or purely technical failure — a database outage, a full disk, a network partition, an
+   improbable combination of events — is not an alternative flow of a use case: the architecture
+   handles it once for the whole system. When you are not sure whether a condition matters to the
+   business, record it as an open question instead of writing a flow for it.
+
+   Do **not** invent an alternative flow solely to satisfy the template. When the analysis finds
+   no meaningful alternative, replace the template flow with an italic placeholder that states the
+   result, e.g. `_None — no step of the main success scenario can fail or branch._` The validator
+   accepts the placeholder as a deliberate statement and warns only when the section is left empty.
+10. Define postconditions for both success and failure (both subsections non-empty). **Success Postconditions**
+   state what is true when the goal is achieved. **Failure Postconditions** are the minimum guarantees for every
+   unsuccessful end — what the system protects, not how it reacts; a use case that changes no data gets the
+   placeholder `_None — the use case changes no data._`. The rules are in
+   [references/overview-and-postconditions.md](references/overview-and-postconditions.md).
+11. Document applicable business rules with `BR-XXX` IDs, numbered as "Scope" says.
+12. Write each use case to its **own** file completely before moving to the next —
     never merge two use cases into one file, and never leave a planned file unwritten.
-12. Run the Completeness Checklist below; fix anything that fails.
-13. **Final verification (do this before declaring done):** list the contents of
-    `docs/use_cases/` and confirm every `UC-XXX` from your scope has exactly one
-    file present, named `UC-XXX-<kebab-case-name>.md` (kebab-case of the diagram
-    name — e.g. `Log In` → `UC-002-log-in.md`, never `UC-002-login.md`). Rename any
-    mismatch. Then search every file you wrote for these forbidden words and rewrite
-    the step at the business level if any appears: `SMTP`, `email server`, `JWT`,
-    `token`, `bcrypt`, `hash`, `salt`, `SHA`, `SELECT`, `INSERT`, `SQL`. A
-    registration or login use case must say "System verifies the credentials" /
-    "System confirms the account" — never how the password or session is handled.
-14. Mark todo complete.
+13. Check each file against steps 6–11 and "Step writing guidelines" — the definition of done; the validator in
+    step 14 checks most of it mechanically. Fix anything that fails.
+    Then check it the way `/spec-review` will, so that the review does not send it back for what you could have seen:
+    read its review checklist — locate it with a glob for `**/*spec-review/references/review-checklist.md`; the
+    folder may carry a host prefix such as `tessl__spec-review` — and go through its sections on wrong level,
+    completeness, testability, ambiguity, trigger and preconditions, and actors for every use case you wrote. When you
+    fix the findings of a review, fix all of them in this run, and check every element you changed or added, not only
+    the one a finding names: a new alternative flow needs the step its trigger names, an end, and failure
+    postconditions that still hold; a new rule needs a step that applies it. Fix what you find. Without the checklist
+    (`/spec-review` not installed) skip this check.
+14. **Final verification (do this before declaring done):** list the contents of
+    `docs/use_cases/` (with modules, the module folders) and confirm every `UC-XXX` from your scope has exactly one
+    file present, named as "File naming" says. Rename any mismatch. Then run the bundled validator over every file you wrote (the script
+    path is relative to this skill's directory):
 
-## Completeness Checklist
+    ```bash
+    python3 scripts/validate_use_case.py --strict <the files you wrote>
+    ```
 
-Before considering the document done, verify every item:
+    Fix every reported problem and re-run until it exits cleanly. Errors mean the
+    file violates the structural grammar; warnings identify skill-contract violations
+    or noncanonical forms — e.g. an implementation term in a step, which "Step writing guidelines" shows how to rewrite.
+    When you wrote to `docs/open_questions.md`, check it as section "Checking the File" of `/open-questions` says
+    (`spec_lint.py --questions`) and fix every finding on a section you wrote.
+15. Mark todo complete.
+16. **Quality gate — hand off to the review.** The validator checks structure, and your check in step 13 sees
+    only the text you wrote; neither replaces an independent judgment of whether a use case is a user goal, whether
+    its actors are right, whether the scenario reaches the goal, whether every failing step has a flow, whether rules
+    and postconditions are testable, or whether its rules contradict another use case's.
+    That semantic review is `/spec-review`. Tell the user which files you wrote, list what step 3
+    clarified, assumed, and left open with the ids of the open questions (the report format is in the clarification
+   checklist), and offer
+    `/spec-review UC-XXX` for each of them (or `/spec-review` for the whole project after writing all
+    use cases) before a use case moves to `Reviewed`. Do not run it yourself and do not copy its
+    checklist here — one checklist, in one place.
+17. **Suggest a status after a change.** When you changed a use case that was already at `Reviewed` or later, its
+    status no longer holds for the new text. This skill is the only one that changes a specification, so the
+    suggestion belongs here. Name the `**Status:**` line and the value you suggest, in the language of the document;
+    the user sets it, you do not:
 
-- [ ] Each file is named `UC-XXX-<kebab-case-name>.md` using the name from the diagram, and documents exactly one use case.
-- [ ] Overview has a `Use Case ID` (`UC-XXX`), primary actor, goal, and a valid `Status` value.
-- [ ] When `docs/requirements.md` exists, the `Requirements:` line names the `FR-`/`NFR-`/`C-` ids this use case realizes (every id resolves in the catalog); omitted entirely when there is no requirements catalog.
-- [ ] Every precondition that relies on another use case's outcome names it (`UC-XXX Name`), and that use case has a lower ID.
-- [ ] The Main Success Scenario starts at step 1, has no gaps, and its final step states the goal being achieved.
-- [ ] At least one alternative flow exists (two or more when the use case has several failure paths); each has a **Trigger** that references a specific main-scenario step number as `(step N)`.
-- [ ] Every alternative flow ends with `Use case continues at step N.` or `Use case ends.` — never open-ended.
-- [ ] Both Success and Failure postconditions are defined and non-empty.
-- [ ] Each business rule has a `BR-XXX` ID; across multiple files in one task, the IDs are unique and do not restart at `BR-001`.
-- [ ] A rule that two or more use cases must honour is stated **once** — run `/business-rules` to lift it into `docs/business_rules.md` as a `GR-XXX` and leave the local `BR-XXX` heading pointing at it with a `Realizes [...]` link.
-- [ ] The `Status` value is honest: `Done`/`Tested` are assertions that switch the coverage sensor on, not labels. Leave the status at `Draft`/`Approved` until `/coverage-check UC-XXX` reports no gaps.
-- [ ] No step contains technical implementation detail — no HTTP verbs (POST/GET), SQL, class names, regex, exception names, or protocol terms (SMTP, JWT, bcrypt). See the template's step-writing guidelines.
-- [ ] Any material ambiguity or conflict that remains unresolved is recorded in `docs/open_questions.md`; no provisional assumption is written as settled behavior.
+    | Status before    | The change alters a step, flow, rule, condition, or actor                                  |
+    |------------------|--------------------------------------------------------------------------------------------|
+    | `Reviewed`       | `Draft`, and `/spec-review UC-XXX`; `Reviewed` anew once it says ready                     |
+    | `Approved`       | `Draft`, and `/spec-review UC-XXX`; the product owner approves the new text again          |
+    | `Implemented`, `Tested`, `Done` | `Approved`, when the product owner approved the change; then `/use-case-implement UC-XXX` and `/use-case-test UC-XXX` for it (with a combined stack plugin, its `/implement` and test skills), and `/use-case-coverage UC-XXX` suggests the status again. Otherwise `Draft`, as above. A `Done` use case needs a new acceptance |
+
+    A change of wording alone keeps the status: say that `/spec-review` will report `SPEC_CHANGED_AFTER_STATUS`, naming
+    the changed elements, until the review (at `Reviewed`) confirms it, or (later) the user judges it wording only or a
+    coverage audit of the changed units confirms it, and the user accepts the state with
+    `spec_lint.py --update-baseline`. Remind the user to commit the status they set: that commit is what the check
+    compares with.

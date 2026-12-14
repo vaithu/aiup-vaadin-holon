@@ -1,125 +1,162 @@
+<!--
+Copyright 2025-2026 Simon Martinelli and the AI Unified Process contributors.
+Part of the AI Unified Process — https://unifiedprocess.ai
+Licensed under the Apache License, Version 2.0. See LICENSE and NOTICE.
+-->
+
 # aiup-core
 
-The **stack-agnostic** half of the AI Unified Process: everything from a vision
-statement to a specification precise enough to build from and to test against.
+`aiup-core` is the stack-independent foundation of the
+[AI Unified Process](https://unifiedprocess.ai). It turns a product vision into requirements, an entity model, use
+cases, and test journeys that stack-specific plugins can implement.
 
-It writes only Markdown and PlantUML. It names no language, framework or
-database — pair it with a construction plugin such as
-[`aiup-vaadin-holon`](../aiup-vaadin-holon) to turn the specifications into
-code.
+Use this plugin for every AI Unified Process project. It works with any programming language because its output boundary is a set of
+reviewable files under `docs/`.
 
----
+## Skills and workflow
 
-## Skills
+| Phase        | Skill                                                         | Result                                                                       |
+|--------------|---------------------------------------------------------------|------------------------------------------------------------------------------|
+| Inception    | [`/requirements`](skills/requirements/SKILL.md)               | Requirements catalog derived from `docs/vision.md`                           |
+| Elaboration  | [`/entity-model`](skills/entity-model/SKILL.md)               | Mermaid entity model and attribute definitions                               |
+| Elaboration  | [`/use-case-diagram`](skills/use-case-diagram/SKILL.md)       | PlantUML diagram of actors and use cases                                     |
+| Elaboration  | [`/business-process`](skills/business-process/SKILL.md)       | BPMN business process models (`BP-XXX`) connecting the use cases             |
+| Construction | [`/use-case-spec`](skills/use-case-spec/SKILL.md)             | One detailed specification per use case                                      |
+| Construction | [`/test-case`](skills/test-case/SKILL.md)                     | Executable journeys across specified use cases or BPMN process paths         |
+| Any          | [`/spec-review`](skills/spec-review/SKILL.md)                 | Deterministic lint and advisory review of the specification quality          |
+| Any          | [`/next`](skills/next/SKILL.md)                               | Read-only: the project state and the next command with its reason            |
+| Any          | [`/open-questions`](skills/open-questions/SKILL.md)           | `docs/open_questions.md`: the questions the specification does not answer yet |
+| Any          | [`/architecture-decision`](skills/architecture-decision/SKILL.md) | Architecture decision records (`ADR-XXX`), each linked to the NFRs and constraints it serves |
+| Any          | [`/reverse-engineer`](skills/reverse-engineer/SKILL.md)       | Entity and use case documentation recovered from existing code               |
+| Construction | [`/stack`](skills/stack/SKILL.md)                             | `docs/architecture/stack.md`: the layer skill for each technical layer       |
+| Construction | [`/use-case-implement`](skills/use-case-implement/SKILL.md)   | A use case implemented by running the layer skills bottom-up, within the decision rights |
+| Construction | [`/use-case-test`](skills/use-case-test/SKILL.md)             | The tests of a use case, from the integration layer up                       |
+| Construction | [`/use-case-coverage`](skills/use-case-coverage/SKILL.md)     | Read-only coverage matrix of a use case against code and tests; `html` page |
+| Construction | [`/test-case-implement`](skills/test-case-implement/SKILL.md) | The automated end-to-end test of a test case journey                         |
+| Construction | [`/test-case-coverage`](skills/test-case-coverage/SKILL.md)   | Read-only coverage matrix of a test case journey; `html` page               |
+| Transition   | [`/user-guide`](skills/user-guide/SKILL.md)                   | `docs/user_guide/`: one chapter per actor from the use cases at `Tested` or `Done` |
+| Transition   | [`/acceptance-protocol`](skills/acceptance-protocol/SKILL.md) | `docs/acceptance/<round>.md`: the acceptance checklist; accepted use cases go to `Done` |
+| Transition   | [`/release-notes`](skills/release-notes/SKILL.md)             | `docs/release-notes.md`: the use cases that reached `Done` since a Git tag   |
 
-| Skill | Phase | Invocation | Writes |
-|-------|-------|-----------|--------|
-| Requirements | Inception | `/requirements` | `docs/requirements.md` — functional (`FR-NNN`), non-functional (`NFR-NNN`), constraints (`CON-NNN`) |
-| Entity Model | Elaboration | `/entity-model` | `docs/entity_model.md` — Mermaid ER diagram + attribute tables |
-| Use Case Diagram | Elaboration | `/use-case-diagram` | `docs/use_cases.puml` — actors and use cases in PlantUML |
-| Business Process | Elaboration | `/business-process [BP-XXX]` | `docs/processes/BP-NNN-*.bpmn` — BPMN 2.0 process models connecting use cases into end-to-end journeys |
-| Architecture Views | Elaboration | `/architecture-views` | `docs/architecture/` — the 4+1 views (logical, process, development, physical, scenarios) plus an index |
-| Use Case Spec | Construction | `/use-case-spec UC-XXX` | `docs/use_cases/UC-NNN-*.md` — flows, business rules (`BR-NNN`), a `Status:` line |
-| Business Rules | Construction | `/business-rules` | `docs/business_rules.md` — the shared `GR-NNN` catalogue |
-| Test Case | Construction | `/test-case UC-XXX UC-YYY` | `docs/test_cases/TC-NNN-*.md` — one journey chaining several use cases |
-| ADR | Any | `/adr "<decision>"` | `docs/architecture/adr/ADR-NNN-*.md` — one immutable decision record, optionally linked to an `NFR-`/`C-` requirement |
-| Open Questions | Any | `/open-questions [OQ-NNN]` | `docs/open_questions.md` — unresolved decisions, explicit assumptions, and recorded resolutions |
-| Spec Review | Any | `/spec-review [UC-XXX\|TC-XXX]` | Nothing — a read-only report checking that `docs/` agrees with itself |
-| Acceptance Protocol | Transition | `/acceptance-protocol` | `docs/acceptance/<round>.md` — a UAT checklist; proposes use cases for `Done` on close |
-| Release Notes | Transition | `/release-notes <version>` | `docs/release-notes.md` — user-facing notes from the specifications, not commit messages |
-| User Guide | Transition | `/user-guide [actor\|UC-XXX\|all]` | `docs/user_guide/` — one chapter per actor, one task section per `Tested`/`Done` use case |
-| Next | Any | `/next` | Nothing — a read-only report naming the next command and why |
-| Reverse Engineer | Any | `/reverse-engineer` | All of the above, recovered from a codebase that already exists |
-
-## Order
-
-```
-/requirements ──→ /entity-model ──→ /use-case-diagram ──→ /use-case-spec UC-XXX
-                        │                   │                     │
-                        │                   └──→ /business-process├──→ /business-rules
-                        └──→ /architecture-views                  ├──→ /test-case UC-XXX …
-                                                                   └──→ /spec-review UC-XXX
-
-/spec-review UC-XXX|TC-XXX|(none) ──→ /acceptance-protocol (Transition) ──→ /release-notes <version> ──→ /user-guide
-
-/open-questions, /adr, /next and /reverse-engineer run at any point.
+```text
+Inception          Elaboration                             Construction                            Transition
+─────────────     ───────────────────────────────────     ───────────────────────────────────     ─────────────────────
+/requirements  →  /entity-model  →  /use-case-diagram  →  /use-case-spec  →  /test-case        →  /acceptance-protocol
+                                                    └→  /business-process  ↗                      /user-guide
+                                                                                                  /release-notes
 ```
 
-Each skill opens with a `## Prerequisites` guard clause: if an input artifact is
-missing it stops and names the skill to run first.
+The six Construction skills from `/stack` on drive the layer plugins (`aiup-flyway`, `aiup-jooq`, `aiup-jpa`, `aiup-spring-boot`,
+`aiup-vaadin`, `aiup-angular`, `aiup-playwright`, `aiup-drizzle`, `aiup-nestjs`, `aiup-nextjs`), which require `aiup-core` 3.16.1 or later (`aiup-flyway`: 3.12.0): install one per layer of
+your project, run `/stack` once,
+then `/use-case-implement UC-001`, `/use-case-test UC-001`, and `/use-case-coverage UC-001`; a journey goes
+through `/test-case-implement TC-001` and `/test-case-coverage TC-001`. `/use-case-coverage` delegates to the read-only
+[`uc-coverage-layered`](agents/uc-coverage-layered.md) sub-agent. With a combined stack plugin, use its own
+`/implement` and test skills instead; `aiup-vaadin-jooq`, `aiup-angular-jpa`, and `aiup-nestjs-nextjs` are deprecated
+(see the [migration guide](../docs/migration.md)).
 
-`/business-rules` runs *after* some use cases exist, because it is an
-extraction: it finds the `BR-NNN` rules that several use cases state
-independently and promotes them to a single `GR-NNN`.
-
-## Two conventions worth knowing
-
-These matter because the construction plugins read these documents **by
-machine**, not only by eye.
-
-### `Status:` is an assertion, not a label
-
-Every `UC-NNN` and `TC-NNN` carries a `**Status:**` line. Most values are
-descriptive, but a few make a claim the sensors will check:
-
-| Document | Vocabulary | Asserting values | The claim |
-|---|---|---|---|
-| `UC-NNN` | Draft, Reviewed, Approved, Implemented, Tested, Done, Obsolete | **`Tested`, `Done`** | every flow — main, alternative, exception — has a test |
-| `TC-NNN` | Draft, Reviewed, Approved, Automated, Obsolete | **`Automated`** | the whole Flow table runs end to end in one test |
-
-Everything else claims nothing and cannot be contradicted. Note that
-`Implemented` is *not* an asserting value: it says the code exists, not that the
-flows are covered — so it is the right status for a use case that is built but
-not yet fully tested.
-
-Raising the status to an asserting value is what switches coverage checking on,
-so raise it last. Lowering it is always an honest answer to a failing check;
-deleting a flow from the document to make the check pass is not.
-
-### The identifier namespaces are distinct
-
-| Prefix | Scope | Lives in |
-|---|---|---|
-| `FR` / `NFR` / `CON` | project | `requirements.md` |
-| `UC` | project | `use_cases/` |
-| `TC` | project | `test_cases/` |
-| `BR` | **owned by one use case** | that use case's spec |
-| `GR` | shared, no single owner | `business_rules.md` |
-| `BP` | project | `processes/` |
-| `ADR` | project, immutable | `architecture/adr/` |
-
-All are project-unique. A `BR` belongs to the use case that declares it; a rule
-two use cases share has no owner, which is why `GR` exists as a second
-namespace rather than being folded into `BR`.
-
-## Headings are an interface
-
-The construction plugins parse these documents from disk — flow headings become
-test annotations, and a sensor fails the build when an annotation names a flow
-that no longer exists. So:
-
-- Keep the heading text of a flow stable, or expect to update the tests that
-  name it. Renaming `A2 — Owner not found` is a code change.
-- Keep the `**Status:**` line in the format the template uses.
-- Do not delete a flow to make a check pass. Write the test, or lower the
-  status.
-
-If you are not using a construction plugin, none of this binds you; the
-documents are still ordinary Markdown.
+Each skill reads the artifacts created by earlier steps. The linked `SKILL.md` files are the authoritative reference
+for detailed inputs, outputs, and behavior.
 
 ## Installation
 
-```sh
-/plugin marketplace add vaithu/aiup-vaadin-holon
+### Claude Code
+
+```text
+/plugin marketplace add ai-unified-process/marketplace
 /plugin install aiup-core
 ```
 
-Then confirm the skills are present:
+See the marketplace [installation guides](../docs/installation/) for other agents and manual adoption.
+
+### Other agents (npx skills)
 
 ```sh
-/help    # the sixteen skills above should be listed
+npx skills add AI-Unified-Process/marketplace/aiup-core
 ```
+
+[`npx skills`](https://skills.sh) installs the skills of one plugin folder for the agents it detects. See [Agent Plugins
+and manual installation](../docs/installation/other-agents.md).
+
+## Prerequisites
+
+For the forward workflow, create `docs/vision.md` in the target project. It should describe the product mission,
+target users, goals, scope, and constraints. The marketplace provides a
+[vision template](../docs/templates/vision.md).
+
+Existing projects can begin with `/reverse-engineer` instead of a vision document.
+
+## Inputs and generated artifacts
+
+```text
+your-project/
+└── docs/
+    ├── vision.md                    # maintained by the team
+    ├── requirements.md              # /requirements
+    ├── glossary.md                  # /requirements (domain terms and synonyms to avoid)
+    ├── open_questions.md            # /open-questions (created with the first question)
+    ├── entity_model.md              # /entity-model
+    ├── entity_model/
+    │   └── <module>.md              # /entity-model, in a project split by module
+    ├── use_cases.puml               # /use-case-diagram
+    ├── architecture/
+    │   ├── stack.md                 # /stack (layer plugins only)
+    │   ├── decision-rights.md       # /stack, on request (optional)
+    │   └── decisions/
+    │       └── ADR-001-*.md         # /architecture-decision
+    ├── processes/
+    │   └── BP-001-*.bpmn            # /business-process (optional), read by /test-case
+    ├── use_cases/
+    │   ├── UC-001-*.md              # /use-case-spec
+    │   └── <module>/UC-001-*.md     # in a project split by module
+    ├── test_cases/
+    │   └── TC-001-*.md              # /test-case
+    ├── user_guide/
+    │   └── *.md                     # /user-guide
+    ├── acceptance/
+    │   └── <round>.md               # /acceptance-protocol
+    ├── release-notes.md             # /release-notes
+    └── spec-report.html             # /spec-review report (generated)
+```
+
+`/spec-review` checks these files against each other. Its bundled script `spec_lint.py` needs only Python and can
+run as a blocking CI gate; accepted findings of an existing project go into `docs/.spec-lint-baseline.json`.
+The advisory semantic review runs in the read-only [`spec-reviewer`](agents/spec-reviewer.md) sub-agent, which
+judges the documents on disk with a clean context, not with what the author meant.
+`/spec-review report` writes `docs/spec-report.html`: requirement coverage, the traceability matrix, and the findings
+on one page. `/spec-review impact FR-014` lists what a change to a requirement, business rule, or use case affects
+before anything is edited, with the trace behind each hit and the skills that carry the change through.
+
+Review and commit these files with the source code. Layer and stack plugins consume the entity model, use case
+specifications, and test journeys without depending on which coding agent produced them.
+
+## Project structure
+
+`aiup-core` does not impose a source-code layout. Its specification and transition skills write only to the
+documentation paths above — `/spec-review` only its generated report, and the JSON result a caller asks for with
+`--output` outside `docs/` — and inspect an existing source tree when `/reverse-engineer` runs; `/stack` writes the stack file
+under `docs/architecture/`. The construction orchestrators `/use-case-implement`, `/use-case-test`, and
+`/test-case-implement` produce code and tests, but only by running the layer skills that
+`docs/architecture/stack.md` names — the layout is theirs, not core's. `/use-case-coverage` and
+`/test-case-coverage` only read. The installed layer plugins, or the selected combined stack plugin, detect or
+document the implementation layouts they support.
+
+## MCP servers
+
+None. The layer and stack plugins bring the documentation servers their technologies need.
+
+## Related documentation
+
+- [Getting started](../docs/getting-started.md)
+- [Workflow and artifacts](../docs/workflow.md)
+- [Project setup](../docs/guides/project-setup.md)
+- [Writing a layer skill](../docs/guides/layer-skill.md)
+- [Choose a stack plugin](../README.md#choose-your-plugins)
 
 ## License
 
-Apache-2.0. See [`LICENSE`](../LICENSE) and [`NOTICE`](../NOTICE).
+Apache-2.0 · © 2025-2026 [Simon Martinelli](https://unifiedprocess.ai) and the AI Unified Process contributors
+
+See [LICENSE](LICENSE) and [NOTICE](NOTICE). "AI Unified Process" identifies the original
+methodology; derived works must retain the NOTICE file and must not present themselves as the
+official AI Unified Process.

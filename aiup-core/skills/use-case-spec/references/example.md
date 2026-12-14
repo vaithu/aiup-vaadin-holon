@@ -1,27 +1,21 @@
-# Example Use Case Specification
-
-A complete, worked example. Use it to see how the [template](use-case.md)
-is filled in — actor-focused steps, alternative flows that reference specific step
-numbers, and paired success/failure postconditions. When several use cases are
-written together, `BR-XXX` IDs continue across files (the next use case would start
-at `BR-004` here), and never restart at `BR-001`.
-
----
-
 # Use Case: Create Reservation
 
 ## Overview
 
-**Use Case ID:** UC-001
-**Use Case Name:** Create Reservation
-**Primary Actor:** Front Desk Clerk
-**Goal:** Create a new room reservation for a guest
-**Status:** Approved
+**Use Case ID:** UC-001  
+**Use Case Name:** Create Reservation  
+**Primary Actor:** Front Desk Clerk  
+**Secondary Actors:** Payment Service  
+**Goal:** Create a new room reservation for a guest  
+**Trigger:** A guest asks the front desk to book a room  
+**Status:** Approved  
+
+**Requirements:** [FR-001, FR-002, NFR-001](../requirements.md)
 
 ## Preconditions
 
-- Clerk is logged into the system
-- At least one room type is available for the requested dates
+- Front Desk Clerk is authenticated
+- Room inventory is configured
 
 ## Main Success Scenario
 
@@ -39,7 +33,7 @@ at `BR-004` here), and never restart at `BR-001`.
 
 ### A1: Guest Already Exists
 
-**Trigger:** Guest email matches existing record (step 3)
+**Trigger:** Guest email matches existing record (step 3)  
 **Flow:**
 
 1. System displays existing guest information.
@@ -48,7 +42,7 @@ at `BR-004` here), and never restart at `BR-001`.
 
 ### A2: No Rooms Available
 
-**Trigger:** No rooms available for selected dates (step 5)
+**Trigger:** No rooms available for selected dates (step 5)  
 **Flow:**
 
 1. System displays "No availability" message.
@@ -57,7 +51,7 @@ at `BR-004` here), and never restart at `BR-001`.
 
 ### A3: Payment Required
 
-**Trigger:** Business rule requires deposit (step 8)
+**Trigger:** Business rule requires deposit (step 8)  
 **Flow:**
 
 1. System prompts for payment information.
@@ -77,7 +71,7 @@ at `BR-004` here), and never restart at `BR-001`.
 
 - No reservation is created
 - Room availability remains unchanged
-- System displays error message to clerk
+- No payment is charged without a stored reservation
 
 ## Business Rules
 
