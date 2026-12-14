@@ -295,8 +295,8 @@ tab or dialog). See `aiup-holon-vaadin` → `holon-vaadin-flow-ui/references/scr
 > Both bind to a `BeanPropertySet<T>` and work with plain beans — never `PropertyBox`.
 
 > Colour is `Highlight.AccentColor` through one status map per entity; money, dates and initials go through `UIUtils`;
-> `EntityService<T>` is a class of the library's demo module, not of `iyen-core` — the list reads through
-> `EntityListBuilder.DataSource<T>`.
+> The list reads through `EntityListBuilder.DataSource<T>`; a feature service extends
+> `com.iyensoft.vaadin.flow.spring.EntityService<T>` from `com.iyensoft.vaadin:iyen-spring`.
 
 ### Form authoring rules
 

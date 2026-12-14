@@ -83,6 +83,11 @@
             <groupId>com.iyensoft.vaadin</groupId>
             <artifactId>iyen-core</artifactId>
         </dependency>
+        <!-- EntityService<T>, the base class of the feature services the screen builders read from. -->
+        <dependency>
+            <groupId>com.iyensoft.vaadin</groupId>
+            <artifactId>iyen-spring</artifactId>
+        </dependency>
         <!-- Holon JPA Datastore (BeanDatastoreHelper) -->
         <dependency>
             <groupId>com.holon-platform.jpa</groupId>

@@ -35,9 +35,13 @@ Integer positionOf(T item, String text, QueryFilter filter, QuerySort sort); // 
 - The entity service of the feature (`<feature>.service`, built by `/holon-persistence`) implements it. `fetch` pages with
   `restrict(limit, offset)`, orders by `sort` (default sort when null) **made total by the id** so paging and
   `positionOf` agree, and combines the search text with `filter`. Never load all rows.
-- **`EntityService<T>` is a class of the library's demo module, not of `iyen-core`.** Do not copy it into a project and
-  do not depend on the demo. The contract is `DataSource<T>`. If a shared base class is wanted, that is a library
-  request: report it, do not invent one.
+- **Base class: `com.iyensoft.vaadin.flow.spring.EntityService<T>`** (module `com.iyensoft.vaadin:iyen-spring`, depends on
+  `iyen-core`, Spring TX and JPA). A feature service extends it, passing `(Datastore, Bean.class, DataTarget.named("<entity>"))`,
+  and declares only `defaultSort()`, `search(String)`, optional `beforeSave(T)` and `resource()` (the permission name,
+  default the lower-case class name). It supplies `fetch`, `count` (the unfiltered count is cached a few seconds),
+  `count(key, filter)` for KPI cards, `positionOf`, `findById`, `findFirst`, and `save` (enforces
+  `<resource>:CREATE|UPDATE` through `AccessPolicy`, then `EntityManager.merge`). Add the dependency explicitly; it is
+  not pulled in by `iyen-core`. Queries of your own still use `BeanDatastoreHelper`. The demo module no longer has its own copy.
 - Reads of the list header, KPI cards and summaries use a bounded `count(filter)` query, never a row total.
 
 ## Screen elements a list declares
