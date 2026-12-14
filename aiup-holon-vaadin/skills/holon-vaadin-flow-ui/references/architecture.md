@@ -1,9 +1,10 @@
 # Architecture: Package Structure
 
 The Holon Platform + Vaadin Flow application follows a **package-by-feature** layout.
-Each feature is a top-level package under the application root.
-Inside every feature package all classes are **co-located in one flat package** — no `ui/`
-or `domain/` sub-packages are created.
+Each feature is a top-level package under the application root. Inside a feature the classes are
+split by role into exactly four sub-packages: `bean`, `model`, `service`, `views`
+(`com.example.<app>.<feature>.bean` etc.). There are no top-level `ui/` or `domain/` packages —
+a role package exists only below a feature.
 
 Cross-cutting concerns that are not part of a single feature (application shell, auth
 configuration, the audit base class, or `AuditUtil` and `AuditedBean` in a project without Spring Data auditing;
@@ -42,13 +43,13 @@ For a book-library application that means:
   `@Service`-annotated class that orchestrates `BeanDatastoreHelper<Loan>` and
   `BeanDatastoreHelper<BookCopy>`.
 
-### Why co-location?
+### Why feature first, then role?
 
-- **Locality.** Everything needed to understand or change a feature lives in one place.
-  There is no jumping between `controllers/`, `services/`, `repositories/`, and `views/`
-  packages to follow a single flow.
+- **Locality.** Everything needed to understand or change a feature lives under one package.
+  There is no jumping between top-level `controllers/`, `services/`, `repositories/`, and `views/`
+  packages to follow a single flow; the four role sub-packages make the direction of dependencies visible.
 - **Replaceability.** A feature can be deleted, rewritten, or extracted with no ripple
-  effects, because nothing outside its package depends on its internals.
+  effects, because nothing outside the feature depends on its internals other than its `service` package.
 - **Pairs naturally with AIUP.** Each use case spec maps to one feature package. The
   `/use-case-implement` skill drops the bean, model interface, service, and view into
   `<feature>` with no further routing decisions.
@@ -59,7 +60,7 @@ For a book-library application that means:
 
 ```
 com.example.<app>
-├── shared                         # cross-cutting concerns
+├── shared                         # cross-cutting concerns (flat)
 │   ├── MainLayout.java            # AppShell / RouterLayout, navigation sidebar
 │   ├── LoginView.java             # @AnonymousAllowed login screen
 │   ├── SecurityConfig.java        # Realm @Bean, AccountProvider @Bean
@@ -71,26 +72,31 @@ com.example.<app>
 │   └── AccessDeniedView.java      # 403 error view
 │
 ├── catalog                        # feature: browse / search books
-│   ├── Book.java                  # JavaBean  (@Caption, extends AuditedEntity)
-│   ├── BookModel.java             # Model interface (BeanPropertySet, PathProperty constants)
-│   ├── BookService.java           # BeanDatastoreHelper<Book> wrapper
-│   └── CatalogView.java           # @Route view — listing, search filter
+│   ├── bean/Book.java             # JavaBean  (@Caption, extends AuditedEntity)
+│   ├── model/BookModel.java       # Model interface (BeanPropertySet, PathProperty constants)
+│   ├── service/BookService.java   # BeanDatastoreHelper<Book> wrapper
+│   └── views/CatalogView.java     # @Route view — listing, search filter
 │
 ├── loan                           # feature: borrow / return books
-│   ├── Loan.java
-│   ├── LoanModel.java
-│   ├── LoanService.java           # @Service — orchestrates loan + book_copy tables
-│   ├── ActiveLoansView.java       # librarian view: all active loans
-│   ├── MyLoansView.java           # member view: own loans
-│   ├── BorrowDialog.java          # dialog: check availability, insert loan
-│   └── ReturnDialog.java          # dialog: mark loan returned
+│   ├── bean/Loan.java
+│   ├── model/LoanModel.java
+│   ├── service/LoanService.java   # @Service — orchestrates loan + book_copy tables
+│   └── views/
+│       ├── ActiveLoansView.java   # librarian view: all active loans
+│       ├── MyLoansView.java       # member view: own loans
+│       ├── BorrowDialog.java      # dialog: check availability, insert loan
+│       └── ReturnDialog.java      # dialog: mark loan returned
 │
 └── member                         # feature: patron profiles
-    ├── Member.java
-    ├── MemberModel.java
-    ├── MemberService.java         # @Service — inserts app_account + member in one transaction
-    └── MemberView.java
+    ├── bean/Member.java
+    ├── model/MemberModel.java
+    ├── service/MemberService.java # @Service — inserts app_account + member in one transaction
+    └── views/MemberView.java
 ```
+
+Role sub-packages: `bean` holds JavaBeans (entities and lookup beans), `model` the `<Entity>Model`
+interfaces, `service` the services, `views` every Vaadin class (routes, dialogs, forms). Anything another
+role package uses is `public`; the rest stays package-private.
 
 Feature names are nouns from the entity model and use case diagram, not verbs from the
 use cases. _Borrowing_ and _returning_ both live in `loan` because they operate on the
@@ -102,11 +108,11 @@ same aggregate.
 
 1. **No feature-to-feature imports from one view into another feature's service.**
    If `CatalogView` needs loan data (e.g. "is this book currently borrowed?"), it calls a
-   method on `LoanService` — not directly into any class inside `loan` that is not the
-   service entry point.
+   method on `LoanService` — never into `loan.views` or `loan.model`; only `loan.service` (and the
+   beans it returns) is another feature's entry point.
 
-2. **Views may depend on services within the same feature; services must not depend on
-   views.** This keeps the data layer headless and independently testable.
+2. **Dependencies run `views` → `service` → `model` → `bean`; never backwards.** A `service` must not depend on
+   `views`, a `model` only on its `bean`, a `bean` on no other role package. This keeps the data layer headless and independently testable.
 
 3. **Skip the service when there is no business logic.** A view may hold a
    `BeanDatastoreHelper<T>` directly if the only operations are `findAll` / `findById` /
@@ -117,16 +123,16 @@ same aggregate.
    through the service, others bypassing it — defeats the invariant guarantees.
 
 5. **No `controller`, `service`, `repository`, `ui`, or `domain` top-level packages.**
-   The split is by feature first; the role of a class is expressed by its name and its
-   position inside the feature package.
+   The split is by feature first, then by the four role sub-packages (`bean`, `model`, `service`,
+   `views`); no other sub-package names, and none outside a feature.
 
 6. **`shared` is for things used by two or more features.** A class used only by one
    feature belongs in that feature, not in `shared`.
 
 7. **Beans and model interfaces live with the code that owns them.** A `Book` bean and
-   `BookModel` interface returned by the catalog service live in `catalog`. If the loan
-   feature needs the book's copy count, it imports from `catalog` — it does not duplicate
-   the bean.
+   `BookModel` interface returned by the catalog service live in `catalog.bean` / `catalog.model`. If the loan
+   feature needs the book's copy count, it imports the bean from `catalog.bean` and calls `catalog.service` — it
+   does not duplicate the bean.
 
 ---
 
@@ -368,7 +374,8 @@ public class CatalogView extends Layout {
 
 Add ArchUnit tests (`src/test/java/.../architecture/`) to enforce co-location rules:
 
-- No class outside a feature package imports from another feature's non-service class.
+- No class outside a feature imports from another feature's `views` or `model` package (only `service` and `bean`).
+- Dependencies inside a feature run `views` → `service` → `model` → `bean` only.
 - `@Route` views must not call `Datastore` / `BeanDatastoreHelper` directly when a
   service already exists for that feature (mix-prevention rule).
 - `shared` classes must not import from any feature package.

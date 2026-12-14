@@ -67,7 +67,7 @@ Use `@OnShow` on a no-arg method to be called **after** all parameters have been
 (similar to `BeforeEnterEvent` but cleaner for parameter-driven init).
 
 ```java
-package com.example.ap.bill;
+package com.example.ap.bill.views;
 
 import com.holonplatform.auth.annotations.Authenticate;
 import com.holonplatform.vaadin.flow.navigator.annotations.OnShow;

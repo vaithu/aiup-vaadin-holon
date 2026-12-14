@@ -35,7 +35,7 @@ argument-hint: "[UC-XXX or EntityName or package path]"
 |---|---|---|---|
 | Persistence | holon-persistence | Code | `UC-XXX` in the service's class Javadoc |
 | Persistence | holon-persistence | Code | `// UC-XXX BR-YYY:` directly above the code that enforces the rule |
-| Persistence | holon-persistence | Name | `<Entity>Model` interface and `<Entity>Service` in the feature package |
+| Persistence | holon-persistence | Name | `<Entity>Model` interface in `<feature>.model` and `<Entity>Service` in `<feature>.service` |
 
 ### Handover
 
@@ -94,15 +94,16 @@ JPA annotations when a bean is introspected:
 
 ```
 com.<org>.<app>.<feature>/            e.g. customer/, inventory/, or shared/ for cross-feature entities
-  <Entity>.java                       the JPA entity
-  <Entity>Model.java                  Holon property model (Step 2)
-  <Entity>Service.java                BeanDatastoreHelper service (Step 5)
+  bean/<Entity>.java                  the JPA entity
+  model/<Entity>Model.java            Holon property model (Step 2)
+  service/<Entity>Service.java        BeanDatastoreHelper service (Step 5)
+  views/                              written by the UI layer skill
 com.<org>.<app>.shared/
   AuditedEntity.java                  audit base class, written once (Step 1)
 src/main/resources/
   messages.properties                 captions (Step 3)
   ValidationMessages.properties       validation texts (Step 3)
-src/test/java/<same package>/
+src/test/java/<feature>/bean/ (same package as the bean)/
   <Entity>MappingTest.java            mapping test (Step 6)
 ```
 
@@ -356,7 +357,7 @@ bundles. The embedding entity needs no change; Holon flattens the nested bean.
 - **No Lombok `@Data` / `@EqualsAndHashCode` / `@ToString` on an entity** (`JPA-020`).
 - **No repository** unless the datastore cannot map the entity, and then with a `FALLBACK` comment.
 - **All writes through `BeanDatastoreHelper`.**
-- **One `*Model` and one `*Service` per entity, in the entity's own feature package.**
+- **One `*Model` and one `*Service` per entity, in the entity's own feature — the bean in `<feature>.bean`, the model in `<feature>.model`, the service in `<feature>.service`.**
 - **Append** to resource bundles; never overwrite.
 - **Do not name a business field `version`** — the audit base class owns it.
 - **Never remove or change an existing JPA annotation.**

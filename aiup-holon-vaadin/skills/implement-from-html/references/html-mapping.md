@@ -197,7 +197,7 @@ identified in a mockup. If no Holon equivalent exists, **stop immediately and as
    `Components.listing(T.class)` (NOT `ListingBundle.builder(PROPERTIES)`);
    `Input.string()` (NOT `Components.input.string()`);
    `KanbanBoard.<T,C>builder()` (NOT `new KanbanBoard<>(...)`).
-2. **Feature packages** — all emitted classes go in `com.example.<app>.<feature>`. No `domain/`, `service/`, or `ui/` layer packages.
+2. **Feature packages** — emitted classes go in `com.example.<app>.<feature>.bean` / `.model` / `.service` / `.views` by role. No top-level `domain/`, `service/`, or `ui/` layer packages.
 3. **No Holon equivalent → stop and ask** — do not emit raw Vaadin or unofficial helper classes without explicit developer approval.
 4. **Verify with MCP** — use the Vaadin MCP server (`https://mcp.vaadin.com/docs`) or JavaDocs MCP when uncertain.
 5. **Unclear mapping** — state the ambiguity and ask the user to confirm before proceeding.

@@ -24,9 +24,9 @@ pass to `BeanDatastoreHelper` as filters and sorts — never use raw string prop
 names outside the model.
 
 ```java
-package com.example.ap.bill;
+package com.example.ap.bill.model;   // <feature>.model
 
-import com.example.ap.bill.Bill;
+import com.example.ap.bill.bean.Bill;
 import com.holonplatform.core.beans.BeanPropertySet;
 import com.holonplatform.core.datastore.DataTarget;
 import com.holonplatform.core.property.NumericProperty;
@@ -71,7 +71,7 @@ public interface BillModel {
 ### 2 · Service class
 
 ```java
-package com.example.ap.bill;   // feature package — same package as Bill.java
+package com.example.ap.bill.service;   // <feature>.service — imports com.example.ap.bill.bean.Bill and .model.BillModel
 
 import com.holonplatform.core.datastore.Datastore;
 import com.holonplatform.core.datastore.beans.BeanDatastore;

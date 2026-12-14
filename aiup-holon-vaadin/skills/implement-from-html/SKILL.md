@@ -75,7 +75,7 @@ confirmation before proceeding.
 - [ ] HTML → Holon component mapping table completed using exact class names from `references/html-mapping.md` (see Step 4)
 - [ ] **Visual Region Inventory completed** (Step 4b) — every HTML region listed with a Fidelity value; all `Manual` regions raised with the developer before code was written
 - [ ] **Unresolved regions documented** — any region with no Holon equivalent is listed in the Step 8 unresolved block; none silently skipped
-- [ ] **Feature packages**: every generated class lives in `com.example.<app>.<feature>` (e.g. `customer`, `invoice`); only the app shell lives in a `shared` package — no `domain/`, `service/`, or `ui/` layer packages
+- [ ] **Feature packages**: every generated class lives in `com.example.<app>.<feature>.{bean,model,service,views}` by role (e.g. `customer`, `invoice`); only the app shell lives in a `shared` package — no top-level `domain/`, `service/`, or `ui/` layer packages
 - [ ] **I18N**: every user-visible string uses `Localizable.of("<fallback>", "<domain>.<key>")` — **no raw `String` literals** in `.text(...)`, `.label(...)`, `.placeholder(...)`, `.helperText(...)`
 - [ ] **`@Caption`**: every user-visible bean field carries `@Caption(value = "<fallback>", messageCode = "<domain>.<field>")` — labels in `EntityFormPanel` and `ListingBundle` are resolved automatically
 - [ ] **A11Y**: every input has `.label(Localizable.of(...))`, icon-only buttons have `.ariaLabel(Localizable.of(...))`, `ListingBundle` has `.ariaLabel(...)`, form sections are identified by a heading
@@ -341,16 +341,16 @@ and record its mapping status.
 
 ### Step 7: Implement (same layers as `/use-case-implement`)
 
-**Feature-package rule**: determine the feature name from the inferred entity (e.g. `customer`, `invoice`). Every class produced below goes in `com.example.<app>.<feature>`. Shared infrastructure (app shell, `MainLayout`) goes in `com.example.<app>.shared`.
+**Feature-package rule**: determine the feature name from the inferred entity (e.g. `customer`, `invoice`). Every class produced below goes in the role sub-package of that feature: `.bean`, `.model`, `.service` or `.views`. Shared infrastructure (app shell, `MainLayout`) goes in `com.example.<app>.shared`.
 
 Produce, in order:
 
 1. **Use case document** (already written in Step 2b — verify it exists before continuing)
 2. **Domain** — JavaBean(s) with `@DataPath` / `@Identifier`, `@Caption(value, messageCode)` on every user-visible field, Jakarta Bean Validation constraints (`@NotNull`, `@NotBlank`, `@Size`, `@Min`, etc.)
-3. **Service** — Datastore-backed service class (Context-wired) — in `com.example.<app>.<feature>`
+3. **Service** — Datastore-backed service class (Context-wired) — in `com.example.<app>.<feature>.service`
 4. **Security** — `Realm` bootstrap with inferred roles / permissions
 5. **Migrations** — Flyway `V*.sql` for the inferred entity model + auth schema scaffold
-6. **Views** — Holon Vaadin Flow views (`@Route`, `MasterDetailLayout` / `ListingBundle` / `EntityCreationForm`, `EntityFormPanel`, Holon Auth guards, all strings via `Localizable.of(...)`) — in `com.example.<app>.<feature>`; before emitting each view confirm its Holon component against Step 4
+6. **Views** — Holon Vaadin Flow views (`@Route`, `MasterDetailLayout` / `ListingBundle` / `EntityCreationForm`, `EntityFormPanel`, Holon Auth guards, all strings via `Localizable.of(...)`) — in `com.example.<app>.<feature>.views`; before emitting each view confirm its Holon component against Step 4
 7. **I18N** — Holon i18n message resources for all extracted UI copy (`messages.properties`)
 
 ### Step 7b: Seed demo data + mandatory visual verification (blocking)

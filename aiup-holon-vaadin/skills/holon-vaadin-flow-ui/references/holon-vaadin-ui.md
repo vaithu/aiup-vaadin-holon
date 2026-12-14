@@ -100,7 +100,7 @@ public class MainLayout extends AppShellLayout implements RouterLayout {
 ## Route / View skeleton
 
 ```java
-package com.example.ap.bill;
+package com.example.ap.bill.views;
 
 import com.holonplatform.auth.annotations.Authenticate;
 import com.iyensoft.vaadin.flow.components.Layout;

@@ -378,7 +378,7 @@ Use **typed sub-types** wherever available — they expose the richer query expr
 - `BooleanProperty` → `.isTrue()`, `.isFalse()` (added to holon-core after 12.0.0; with 12.0.0 use `.eq(true)`, `.eq(false)`)
 
 ```java
-// e.g. OrderModel.java — same feature package as Order.java
+// e.g. OrderModel.java — in <feature>.model, next to <feature>.bean.Order
 public interface OrderModel {
     BeanPropertySet<Order> PROPERTY_SET = BeanPropertySet.create(Order.class);
 
@@ -709,33 +709,38 @@ Generated code MUST follow these principles in addition to the stack rules above
 
 ## Naming & Package Conventions
 
-- **Packages — feature-based layout**
+- **Packages — feature-based layout, with four role sub-packages**
 
-  Organise all classes by **feature** (the domain concept they belong to), not by layer.
-  Every class related to a feature lives in that feature's sub-package.
-  Classes that are genuinely cross-cutting and cannot be placed in a single feature go
-  under `shared`.
+  Organise all classes by **feature** (the domain concept they belong to) first, and inside a feature by
+  **role**: `bean`, `model`, `service`, `views` — exactly these four names. Classes that are genuinely
+  cross-cutting and cannot be placed in a single feature go under `shared` (flat, no sub-packages).
 
   ```
   com.example.<app>
-  ├── customer/           ← everything about customers
-  │   ├── Customer.java           (JavaBean)
-  │   ├── CustomerService.java    (Datastore service)
-  │   └── CustomerListView.java   (Vaadin view)
-  ├── invoice/            ← everything about invoices
-  │   ├── Invoice.java
-  │   ├── InvoiceService.java
-  │   └── InvoiceDetailView.java
-  └── shared/             ← genuinely cross-cutting: auth config, base layout, utilities
+  ├── customer/                   ← everything about customers
+  │   ├── bean/
+  │   │   └── Customer.java           (JavaBean / JPA entity)
+  │   ├── model/
+  │   │   └── CustomerModel.java      (BeanPropertySet + PathProperty constants)
+  │   ├── service/
+  │   │   └── CustomerService.java    (BeanDatastoreHelper service)
+  │   └── views/
+  │       └── CustomerListView.java   (Vaadin views, dialogs, forms)
+  ├── invoice/
+  │   ├── bean/  model/  service/  views/
+  └── shared/                     ← genuinely cross-cutting: auth config, base layout, utilities
       ├── MainLayout.java         (application shell)
       └── RealmConfig.java        (Holon Auth / Realm bootstrap)
   ```
 
   Rules:
-  - A bean, its `BeanPropertySet`, its service, and its view(s) all live in the **same feature package**.
+  - A bean, its `BeanPropertySet`, its service, and its view(s) all live in the **same feature**, each in the sub-package of its role: `bean` (JavaBeans, enums-as-lookup beans), `model` (`<Entity>Model`), `service` (`<Entity>Service` and other business services), `views` (`@Route` views, dialogs, forms, view-only helpers).
+  - Dependencies run one way inside a feature: `views` → `service` → `model` → `bean`. A `bean` depends on no other role package; `model` depends only on `bean`; `service` never on `views`.
+  - Because roles are separate packages, anything another role package uses is `public`; keep everything else package-private.
+  - Another feature is reached through its `service` package only (and the beans it returns), never through its `views` or its `model`.
   - If a class is used by two or more features and cannot be cleanly owned by either, place it in `shared`.
   - `shared` must not become a dumping ground — only truly cross-feature classes belong there.
-  - There are no `domain/`, `service/`, or `ui/` layer packages.
+  - There are no top-level `domain/`, `service/`, or `ui/` layer packages: a role package exists only below a feature.
 
 - **Class-name suffixes** — beans use the entity name (`Bill`); model interfaces end in `Model` (`BillModel`); services end in `Service` (`BillService`); views end in `View` (`BillListView`, `BillDetailView`); auth config ends in `RealmConfig` / `Config`.
 - **Constants** — `BeanPropertySet` and all `PathProperty` constants live in the `<Entity>Model` interface.

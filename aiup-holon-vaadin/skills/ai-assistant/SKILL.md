@@ -117,7 +117,7 @@ and `playwright-test` skills for that.
 6. Read [`references/security-and-guardrails.md`](references/security-and-guardrails.md) —
    read-only account, prompt-injection notes, Holon Auth guarding the view, schema-only boundary.
 7. **Feature package**: place the chat view, provider configuration, and the custom
-   `AIController` / `DatabaseProvider` in the same `com.example.<app>.<feature>` package as the
+   `AIController` / `DatabaseProvider` in the `com.example.<app>.<feature>.service` package (chat view in `.views`) next to the
    use case's existing bean/model/service.
 8. **App shell**: ensure `@Push` is on the `AppShellConfigurator` class and the
    `aiComponents` feature flag is enabled.

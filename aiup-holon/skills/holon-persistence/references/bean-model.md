@@ -258,7 +258,7 @@ unambiguous regardless of server location.
 ## Full example
 
 ```java
-package com.example.ap.bill;   // feature package — bean, service, and view all live here
+package com.example.ap.bill.bean;   // <feature>.bean — the model is in .model, the service in .service, views in .views
 
 import com.holonplatform.core.beans.DataPath;
 import com.holonplatform.core.beans.Identifier;

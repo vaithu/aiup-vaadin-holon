@@ -99,7 +99,8 @@ The last two are the ones with a legitimate exception, so they are written as
 |---|---|
 | `viewsDoNotTouchTheDatastore` | a view reaching past its service — the transaction boundary leaking into the UI |
 | `onlyServicesAreTransactional` | `@Transactional` on a view or a bean, where it silently does nothing useful |
-| `noLayerPackages` | `domain/`, `service/`, `ui/`, `repository/` packages reappearing under a package-by-feature layout |
+| `noLayerPackages`, `featureRolePackagesAreTheFourNames` | `domain/`, `service/`, `ui/`, `repository/` packages at the top level, or a feature sub-package other than `bean`/`model`/`service`/`views` |
+| `roleDependenciesRunOneWay`, `modelsOnlyKnowBeans`, `servicesDoNotKnowViews` | the dependency direction `views` → `service` → `model` → `bean` inside a feature being reversed |
 | `servicesAreNamedService`, `viewsAreNamedView`, `modelsAreNamedModel` | the naming conventions the other skills and these very rules rely on |
 | `routesAreViews` | a `@Route` on something that is not a view |
 | `beansDoNotDependOnViews` | the domain depending on the UI |

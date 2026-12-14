@@ -209,17 +209,55 @@ public class ArchitectureTest {
     // --- Structure (holon-stack.md "Naming & Package Conventions") -----------
 
     /**
-     * Package by feature: a bean, its model interface, its service and its views
-     * share one package. {@code shared} is the only cross-cutting package.
+     * Package by feature, then by role: {@code <app>.<feature>.bean|model|service|views}.
+     * {@code shared} is the only cross-cutting package. A role package directly under the
+     * application root (or any layer package such as domain/ui/repository/dto/impl) is wrong.
      */
     @ArchTest
     static final ArchRule noLayerPackages =
             noClasses()
-                    .should().resideInAnyPackage("..domain..", "..service..", "..repository..",
-                            "..ui..", "..dto..", "..impl..")
-                    .because("holon-stack.md: organise by feature, not by layer. Everything "
-                            + "about customers lives in the customer package; only genuinely "
-                            + "cross-cutting classes go in shared.");
+                    .should().resideInAnyPackage(BASE_PACKAGE + ".domain..", BASE_PACKAGE + ".service..",
+                            BASE_PACKAGE + ".bean..", BASE_PACKAGE + ".model..", BASE_PACKAGE + ".views..",
+                            "..repository..", "..ui..", "..dto..", "..impl..")
+                    .because("holon-stack.md: organise by feature first, then by role. Everything "
+                            + "about customers lives under customer.{bean,model,service,views}; a role "
+                            + "package never sits at the top level.");
+
+    @ArchTest
+    static final ArchRule featureRolePackagesAreTheFourNames =
+            classes()
+                    .that().resideInAPackage(BASE_PACKAGE + ".(*).(*)..")
+                    .and().resideOutsideOfPackage(BASE_PACKAGE + ".shared..")
+                    .and().resideOutsideOfPackage(BASE_PACKAGE + ".architecture..")
+                    .should().resideInAnyPackage(BASE_PACKAGE + ".*.bean..", BASE_PACKAGE + ".*.model..",
+                            BASE_PACKAGE + ".*.service..", BASE_PACKAGE + ".*.views..")
+                    .allowEmptyShould(true)
+                    .because("holon-stack.md: a feature has exactly four role packages — bean, model, "
+                            + "service, views.");
+
+    @ArchTest
+    static final ArchRule roleDependenciesRunOneWay =
+            noClasses()
+                    .that().resideInAPackage("..bean..")
+                    .should().dependOnClassesThat().resideInAnyPackage("..model..", "..service..", "..views..")
+                    .allowEmptyShould(true)
+                    .because("holon-stack.md: views -> service -> model -> bean. A bean knows no other role.");
+
+    @ArchTest
+    static final ArchRule modelsOnlyKnowBeans =
+            noClasses()
+                    .that().resideInAPackage("..model..")
+                    .should().dependOnClassesThat().resideInAnyPackage("..service..", "..views..")
+                    .allowEmptyShould(true)
+                    .because("holon-stack.md: views -> service -> model -> bean.");
+
+    @ArchTest
+    static final ArchRule servicesDoNotKnowViews =
+            noClasses()
+                    .that().resideInAPackage("..service..")
+                    .should().dependOnClassesThat().resideInAPackage("..views..")
+                    .allowEmptyShould(true)
+                    .because("holon-stack.md: a service never depends on a view.");
 
     @ArchTest
     static final ArchRule routesAreViews =
@@ -425,8 +463,8 @@ class SourceConventionsTest {
   passes vacuously
   rather than failing to compile — delete it if the layer is never coming.
 - **`noLayerPackages` is the rule most likely to fail on adoption** of an
-  existing codebase, and the most valuable to fix: a `service/` package is
-  usually the first sign that package-by-feature was abandoned.
+  existing codebase, and the most valuable to fix: a top-level `service/`
+  package is usually the first sign that package-by-feature was abandoned. `<feature>.service` is fine.
 - **`NO_CLASSES_SHOULD_USE_FIELD_INJECTION`** covers `@Autowired`, `@Inject` and
   `@Resource` on fields; the separate `noSetterInjection` rule catches the
   method form, which it does not.

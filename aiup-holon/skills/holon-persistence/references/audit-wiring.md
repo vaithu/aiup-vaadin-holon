@@ -142,7 +142,7 @@ public class Bill implements AuditedBean {
 ## Service save pattern
 
 ```java
-package com.example.ap.bill;
+package com.example.ap.bill.service;
 
 import com.example.ap.shared.AuditUtil;
 import com.holonplatform.core.datastore.Datastore;

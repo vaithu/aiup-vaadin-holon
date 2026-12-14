@@ -79,7 +79,7 @@ and `playwright-test` skills for that.
 
 - [ ] No `PropertyBox` in emitted code
 - [ ] **JPA anti-pattern guardrail** — any emitted JPA code or `spring.jpa.*` property scanned against `../../rules/jpa-anti-patterns.md` (in plugin `aiup-holon`: glob `**/rules/jpa-anti-patterns.md`): zero 🛑 findings, every ⚠️ waived inline with `// JPA-WAIVER(<id>):`, guardrail report included in the final report
-- [ ] All classes (bean, model, service, view) in `com.example.<app>.<feature>` — no layer packages
+- [ ] Classes in the role sub-packages of `com.example.<app>.<feature>`: `.bean`, `.model`, `.service`, `.views` — no top-level layer packages
 - [ ] Services use `BeanDatastoreHelper<T>`; `findSlice(offset, length, …)` used in every fetch callback — `findAll()` never called inside a fetch lambda
 - [ ] `<Entity>Model` interface with `public static final BeanPropertySet` and typed `PathProperty` constants
 - [ ] **List view**: `MasterDetailLayout` with `ListingBundle` master + `HeroStrip` + `lazyTabs()` detail
@@ -107,7 +107,7 @@ and `playwright-test` skills for that.
 ## Emitted File Set (deterministic)
 
 Every run of this skill for a customer-like feature **must** produce exactly the following files,
-co-located in `com.example.<app>.<feature>` (no layer sub-packages). The class names below are
+placed by role in `com.example.<app>.<feature>.bean` (beans, lookup beans), `.model` (`*Model`), `.service` (`*Service`) and `.views` (views, dialogs). The class names below are
 derived from the reference implementation in `demo/crm-minimal/src/main/java/com/example/crm/customer/`.
 
 ### Domain + model
@@ -178,7 +178,7 @@ derived from the reference implementation in `demo/crm-minimal/src/main/java/com
 14. Read [`../holon-vaadin-flow-ui/references/app-configuration.md`](../holon-vaadin-flow-ui/references/app-configuration.md) — `application.yml`, BOM imports, JVM flags
 15. Read [`../holon-vaadin-flow-ui/references/architecture.md`](../holon-vaadin-flow-ui/references/architecture.md) — package-by-feature layout, co-location rules
 16. Check existing code for patterns and conventions
-17. **Feature package**: all classes go in `com.example.<app>.<feature>` — bean, model, service, view co-located
+17. **Feature package**: classes go in `com.example.<app>.<feature>.bean` / `.model` / `.service` / `.views` by role
 18. **Domain + Model**: JavaBean(s) with `@DataPath` / `@Identifier`, `@Caption(value, messageCode)` on every user-visible field, Jakarta Bean Validation constraints on the bean
 19. **Service**: `BeanDatastoreHelper<T>`-backed service; stamp audit fields with `AuditUtil.stampCreate` / `stampUpdate` only in manual mode — never where Spring Data auditing is wired
 20. **List view**: `MasterDetailLayout` — master side is a `ListingBundle` with `ChipGroup` filter, `StatusBadge` / `Tag` column renderers; detail side opens via URL sync on desktop and `Sheet` on mobile
