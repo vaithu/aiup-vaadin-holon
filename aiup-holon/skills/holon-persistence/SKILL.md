@@ -153,10 +153,12 @@ carve-out in `holon-stack.md` allows them in this class only. holon-saas fills t
 Rules, from the holon-saas checklist (section 2): a **public no-arg constructor**, a public
 getter **and** setter for every persisted field, no `@ElementCollection`, no Lombok `@Data`
 (`JPA-020`), `equals` on a business key and a constant `hashCode` (`JPA-021`), `toString()`
-on scalar fields only.
+on scalar fields only, and an **entity name in lower case**: `@Entity(name = "country")`. The
+Holon datastore queries an entity by its lower-cased class name, so the default name (`Country`)
+fails at the first query (`Could not resolve root entity 'country'`).
 
 ```java
-@Entity
+@Entity(name = "country")      // lower case: the Holon datastore looks the entity up by this name
 @Table(name = "country")
 public class Country extends AuditedEntity {
 
@@ -211,7 +213,7 @@ public interface CountryModel {
 ```
 
 Use the typed constants (`NumericProperty`, `StringProperty`, `BooleanProperty`,
-`TemporalProperty`). A `BooleanProperty` has `eq(true)`, **not** `isTrue()`. Constants are
+`TemporalProperty`). A `BooleanProperty` has `isTrue()` and `isFalse()` once the holon-core change is in; with 12.0.0 use `eq(true)`. Constants are
 `SCREAMING_SNAKE_CASE`; an embedded path is `"billingAddress.city"`. A `PropertySet` used with
 the datastore declares `.withIdentifier(ID)`.
 
@@ -266,6 +268,8 @@ public class CountryService {
 
     @Transactional
     public Country save(Country country) {
+        // getResult() carries the generated id and the version. (A holon-datastore-jpa built before the JpaInsert
+        // fix needs DefaultWriteOption.BRING_BACK_GENERATED_IDS as a second argument for the id.)
         return helper.save(country).getResult().orElse(country);
     }
 
@@ -284,8 +288,9 @@ Rules:
 - **Constructor injection only.** The `Datastore` is a Spring bean; never `Context.get()`.
 - **Transaction boundary is the service method.** Reads `@Transactional(readOnly = true)`,
   writes `@Transactional`; no `@Transactional` on a view (`JPA-038`).
-- **`BeanDatastoreHelper` has no sort-only `findAll`.** To sort without filtering, pass a
-  filter every row passes: `findAll(Model.ID.isNotNull(), Model.NAME.asc())`.
+- **`BeanDatastoreHelper` has no unbounded `findAll()` and no sort-only overload**, on purpose.
+  Read a list with `findPage(page, size, sort)` or `findSlice(limit, offset, sort)`; use
+  `findAll(filter, sort)` only for a set the filter keeps small, and never with a null filter.
 - **A `Stream` is lazy**: the caller must be inside a transaction and close it with
   try-with-resources (`JPA-035`, `JPA-036`). Never `.toList()` in a UI fetch callback.
 - **Never return `PropertyBox`.** Log every write at `INFO` with a readable field.
@@ -299,6 +304,11 @@ class CountryMappingTest {
     @Test
     void countryIsSafeForTheHolonDatastore() {
         HolonEntityMappingValidator.assertValid(Country.class);   // com.holonplatform.multitenant.testing
+    }
+    @Test
+    void entityNameIsTheLowerCaseClassName() {
+        // the Holon datastore queries an entity by its lower-cased class name
+        assertEquals("country", Country.class.getAnnotation(jakarta.persistence.Entity.class).name());
     }
     // plus: the property set contains every mapped field; LISTING has the identifier; FORM does not.
 }
@@ -320,7 +330,7 @@ Fix every error before the next entity. Common ones:
 | Error | Fix |
 |---|---|
 | `cannot find symbol: BeanDatastoreHelper` | import `com.holonplatform.core.datastore.beans.BeanDatastoreHelper` |
-| `findAll(QuerySort)` not applicable | no sort-only overload; see Step 5 |
+| `findAll(QuerySort)` or `findAll()` not found | removed on purpose; use `findPage` / `findSlice`, see Step 5 |
 | `isTrue()` not found on `BooleanProperty` | use `eq(true)` |
 | tests fail at start with `IllegalAccessError … KotlinReflectionUtils` | mixed JUnit versions; import `org.junit:junit-bom` (see `holon-stack.md`, Parent POM) |
 | `No qualifying bean of type 'Datastore'` | the holon-saas / Holon JPA starter is missing from the classpath |

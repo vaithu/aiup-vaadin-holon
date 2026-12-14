@@ -47,12 +47,15 @@ Before writing any code, verify that all three artifacts exist:
 |---|---|
 | `docs/use_cases/UC-XXX-*.md` (the use case being implemented) | `/use-case-spec` |
 | `docs/entity_model.md` | `/entity-model` |
-| `src/main/resources/db/migration/V*.sql` (at least one Flyway script) | `/flyway-schema` |
+| at least one Flyway script in `src/main/resources/db/tenant-migration/` (holon-saas: schema per tenant) or, for a single-schema project, `src/main/resources/db/migration/` | `/holon-flyway-schema` |
 
 If any file is missing, **stop** and tell the user which skill to run first:
 > "`docs/use_cases/UC-XXX-*.md` not found — run `/use-case-spec UC-XXX` first." (if use case spec is missing)  
 > "`docs/entity_model.md` not found — run `/entity-model` first." (if entity model is missing)  
-> "No Flyway migration scripts found — run `/flyway-schema` first." (if no SQL migrations exist)
+> "No Flyway migration scripts found — run `/holon-flyway-schema` first." (if neither migration folder holds a script)
+
+The project's `CLAUDE.md` and `docs/architecture/` may add rules (a screen map, a UI source rule). They
+take precedence over this skill where they differ; read them before the references below.
 
 Do not attempt to infer or recreate the missing artifact.
 
@@ -63,10 +66,6 @@ Implement the use case `$ARGUMENTS` using the Holon Platform + Vaadin Flow stack
 Read the Constraints section and the Pre-Emit Checklist before writing any code.
 If the Vaadin or JavaDocs MCP servers are configured, consult them for Holon API signatures;
 otherwise rely on the reference documents in this skill's `references/` folder.
-Before implementing behavior, check `docs/open_questions.md` if it exists. If
-an unresolved blocking question affects this use case, pause that behavior,
-record any newly discovered ambiguity with `/open-questions`, and continue
-only with independent work. Do not silently choose an interpretation.
 
 Do **not** create test classes — use the dedicated `datastore-test`, `holon-vaadin-test`,
 and `playwright-test` skills for that.
@@ -96,8 +95,34 @@ and `playwright-test` skills for that.
 - `org.springframework.beans.factory.annotation.Autowired` — use **constructor injection**
 - `com.vaadin.flow.component.*` / `com.vaadin:vaadin-core` — **BANNED** (raw Vaadin core components); stop and ask the developer if no Holon equivalent exists
 
+## Screens, not views
+
+A use case is the unit of work, not a view. One use case may be a whole screen, a tab, a card, a
+button that opens a dialog, a filter chip, a column, or no UI at all, and one screen serves several
+use cases. Implementing each use case as its own view produces dozens of near-duplicate views.
+
+Read `docs/architecture/screens.md` (the project's screen map) **before writing any view**:
+
+| The map says the use case is | Do |
+|---|---|
+| a **3 views** screen's CRUD (list, detail, new) | create or complete those routes, once for the entity |
+| a tab, card, chip, column or action of a screen | **add it to the existing view** of that screen; create no route |
+| a **Page** | one view at the route the map gives |
+| **No UI** (a job) | write the service or scheduled job only; no view |
+
+- **Never create a view the map does not name.** A use case that is not in the map, or a screen that
+  needs a route the map does not list: **stop and ask** the user to update the map (or to say where it
+  belongs); do not invent a screen.
+- A screen is built the first time one of its use cases is implemented. Later use cases of the same
+  screen **change that view**; check what already exists in the feature package before writing.
+- Take the route, the roles and the side-navigation section from the map; do not choose your own.
+- If the project has **no screen map**, say so before writing a view: without one this skill will
+  create a view per use case. Ask the user whether to write the map first.
+- Report in the summary which screen the use case went on and what was added to it.
+
 ## Pre-Emit Checklist
 
+- [ ] **Screen map**: the use case was found in `docs/architecture/screens.md`, and the code went on that screen; no view, route or menu item exists that the map does not name; a use case that the map lists as a tab, card, chip or action created no route
 - [ ] No `PropertyBox` in emitted code
 - [ ] **Feature packages**: bean, model, service, and view all live in `com.example.<app>.<feature>`; no `domain/`, `service/`, or `ui/` layer packages
 - [ ] Services use `BeanDatastoreHelper<T>` for all persistence operations; raw `Datastore` / `BeanDatastore` query chains used only when `BeanDatastoreHelper` has no equivalent (with `// FALLBACK:` comment)
@@ -123,7 +148,7 @@ and `playwright-test` skills for that.
 - [ ] Input toolbars use `FormLayoutBuilder.create().responsiveSteps(...).add(...).build()` — not a bare `HorizontalLayout`
 - [ ] Action buttons use semantic variant methods on `ButtonBuilder.create()`: `.primary()`, `.error()`, `.secondary()`, `.tertiary()` — **not** raw `ButtonVariant.LUMO_*` enum
 - [ ] Notifications use `NotificationUtil.notificationSuccess/Error(...)` or `NotificationBuilder.create().success()/error()...build().open()` — both from `com.holonplatform.vaadin.flow`; **not** raw Vaadin `Notification` with `NotificationVariant`
-- [ ] Visual tokens (colours, fonts, spacing) live in `src/main/resources/META-INF/resources/styles.css` (loaded via `@StyleSheet("styles.css")` on `AppShellConfigurator`), not hard-coded in Java
+- [ ] **UI source**: every component and every style comes from the Holon Vaadin Flow library (`holon-vaadin-flow`, `iyen-core`) — see `rules/holon-stack.md`, "UI source". No new component class, no CSS written, no colour, font or spacing hard-coded in Java. If the library lacks something, **stop and ask**; the gap is library work, not a reason to write CSS. Stylesheets the library itself ships (for example `context://grid-cell.css`) may be loaded
 - [ ] **I18N** — every user-visible string uses `Localizable.of(fallback, key)` or `LocalizationContext.require().getMessage(key, fallback)`; no raw literals, no Vaadin `getTranslation(...)`
 - [ ] **`@Caption`** — every user-visible bean field has `@Caption(value = "<fallback>", messageCode = "<domain>.<field>")`; mandatory fields also have `@NotNull`; `ListingBundle`/`EntityFormPanel` resolve labels automatically from these annotations
 - [ ] **A11Y** — every input has a visible `.label(...)`, icon-only buttons have `aria-label`, grids have `aria-label` + translated column headers (from `@Caption`) + empty-state text, dialogs restore focus on close, skip-to-content link present in `MainLayout`
@@ -132,14 +157,22 @@ and `playwright-test` skills for that.
 - [ ] Displayed timestamps use `DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM).withLocale(LocalizationContext.require().getLocale()).withZone(sessionZone())` — no hard-coded pattern strings for date formatting
 - [ ] Date-range Datastore filters convert user-supplied `LocalDate` bounds to `Instant` via `localDate.atStartOfDay(sessionZone()).toInstant()` before passing to `TemporalProperty` filter expressions
 - [ ] **AppBar defaults**: the app shell (`MainLayout`/`AppShellLayout`) has a working global search field, a notifications bell, a user avatar with a working Sign out action, and a language switcher — the last two built via `customizeEnd(...)` since `.languages(...)`/`.user(...).menu(...)` render but do not wire clicks (see [`references/app-shell-defaults.md`](references/app-shell-defaults.md))
+- [ ] **Sign-up and landing**: sign-up success is a `Notification` on the sign-up page followed by navigation to the sign-in screen (no separate page, no automatic sign-in); `/` leads to the sign-in screen; the public pages show the application's own name, not the library placeholder; public routes and the library's CSS paths are reachable before sign-in (see [`references/app-shell-defaults.md`](references/app-shell-defaults.md), "Public pages")
 - [ ] **Two-locale i18n**: `messages.properties` (English default) plus a `messages_<lang>.properties` sibling for every additional supported language, same key set, `.encoding("UTF-8")` on the `MessageProvider`, and a `LocalizationContext` wired per Vaadin session (see [`references/app-shell-defaults.md`](references/app-shell-defaults.md))
+- [ ] **Nothing is left in English in another language**: beyond the strings you wrote, three kinds of text must be translated in *every* bundle, and the page must be scanned in each language to prove it (see [`references/app-shell-defaults.md`](references/app-shell-defaults.md), "Texts that are not yours"): (1) the **message codes of the library** (`grid_toolbar.*`, `listing_bundle.*`, `listing.*`, `pagination.*`, `page_size_selector.*`, `filter.*`, `chip_group.*`, `alert_dialog.*`, `dialog.*`, `notification.*`, `form_footer.*`, `wizard.*`, `sheet.*`, `utils.*`): the library ships English fallbacks only, so each code a screen can reach needs a key in `messages.properties` and in every `messages_<lang>.properties`; (2) the **built-in texts of Vaadin components** (breadcrumbs "More items", side-nav toggle, menu-bar overflow, drawer toggle), which have no message keys and are set through `CoreUIUtils.localizeBreadcrumbs/localizeSideNav/localizeMenuBar` and the drawer toggle's aria label; a new Vaadin component with an `*I18n` class needs the same helper, in the library, not a one-off in a view; (3) **dates and times**, formatted with the locale of `LocalizationContext`, never `UI.getLocale()` (it stays `en_US`)
+- [ ] The English fallback in code equals the value in `messages.properties` for every key (a mismatch means the file, not the code, is the truth), and a column header or field label comes from `@Caption` on the bean through its `<Entity>Model`, never from a second `text(...)` in the view
+- [ ] After changing `messages*.properties`, the change is applied with `vaadin-dev apply`, not only `restart` (only `apply` copies changed resources into `target/classes`), and after `mvn install` of a library its **whole** output is read: a filtered build that prints nothing can still have failed, and the app then runs the old jar
 - [ ] Full compilation verified (`./mvnw compile` or `./gradlew compileJava`)
+- [ ] **Native mobile look**: the view was checked at 390px (iPhone and Pixel user agents, light and dark) against the references in [`../native-look/references/`](../native-look/references/SPEC.md); no per-view CSS for type, spacing, radius, colour or bars — run `/native-look UC-XXX` if anything differs; see [`../../rules/native-look.md`](../../rules/native-look.md)
 - [ ] **Demo data seeded** (`demo` Spring profile, `src/main/resources/db/demo-seed/V9NN__demo_seed_<entity>.sql`, 5–10 realistic rows per entity + at least one row per lookup table) — see [`references/demo-data-and-visual-verification.md`](references/demo-data-and-visual-verification.md)
-- [ ] **Mandatory visual verification performed**: app run with the `demo` profile, implemented view(s) screenshotted with data loaded, compared region-by-region against the mockup/Visual Region Inventory — no `Full`-fidelity region rendered empty; screenshots + comparison notes attached to the final report
+- [ ] **Mandatory visual verification performed**: app run with the `demo` profile, implemented view(s) screenshotted with data loaded, compared region-by-region against the mockup and its Visual Region Inventory **when the project has one**, otherwise against the use case flows and the screen map — no region rendered empty; screenshots + comparison notes attached to the final report
+- [ ] **Phone screen**: a list or detail screen has a phone version that is not the desktop page made narrow. Before it is built, its phone mockup (`mockups/<area>/crm-mockup-mobile`, see `/native-look` Step 1) is approved by the user; everything the desktop shows is on the phone, on the list or on the screen a row opens; the work is checked with `/native-look UC-XXX`
+- [ ] **Implementation status updated**: the use case's `## Implementation status` section shows every flow and rule you touched as built, verified or tested, lists the open decisions and the next step, and `Status:` is `Implemented` (never `Done`, `Tested` or `Automated` without `/coverage-check`)
 
 ## Workflow
 
-1. Read the use case specification from `docs/use_cases/UC-XXX-*.md`
+0. **Find the screen** (see "Screens, not views" below). Read the project's screen map, `docs/architecture/screens.md`, and locate the row that lists `UC-XXX`. Implement the use case **on that screen**.
+1. Read the use case specification from `docs/use_cases/UC-XXX-*.md`, **including its `## Implementation status` section at the end** (what is built, the open decisions, what comes next): build what that section leaves open, and leave built work alone
 2. Read the entity model from `docs/entity_model.md`
 3. Read `holon-persistence/references/bean-model.md` (in plugin `aiup-holon`: glob `**/holon-persistence/references/bean-model.md`) — JavaBean conventions
 4. Read `holon-persistence/references/datastore-patterns.md` (in plugin `aiup-holon`: glob `**/holon-persistence/references/datastore-patterns.md`) — Datastore query/save/delete
@@ -155,18 +188,19 @@ and `playwright-test` skills for that.
 14. Read [`references/architecture.md`](references/architecture.md) — package-by-feature layout, co-location rules, identity vs domain separation, when to add a service layer
 15. Read [`references/app-shell-defaults.md`](references/app-shell-defaults.md) — mandatory AppBar elements (search, notifications, user/sign-out menu, language switcher) and the two-locale i18n bundle + `LocalizationContext` wiring
 16. Check existing code for patterns and conventions
-16. **Feature package**: determine the feature name from the use case (e.g. `customer`, `invoice`). All classes produced in steps below go in `com.example.<app>.<feature>` — bean, model, service, and view in the **same** package. Genuinely cross-cutting classes (application shell, auth config, `AuditUtil`, `AuditedBean`) go in `com.example.<app>.shared`. **Never create `domain/`, `service/`, or `ui/` layer packages** — they break co-location and make the feature-package rule unenforceable.
-17. **Domain + Model**: create or update JavaBean(s) with `@DataPath` / `@Identifier`, `@Caption(value, messageCode)` on **every** user-visible field, and all Jakarta Bean Validation constraints (`@NotNull`, `@NotBlank`, `@Size`, `@Min`, `@Max`, `@Email`, etc.) on mandatory/constrained fields; add the five **audit & version fields** (`createdBy`, `createdDate`, `lastModifiedBy`, `lastModifiedDate`, `version`) as documented in `holon-persistence/references/bean-model.md` (in plugin `aiup-holon`: glob `**/holon-persistence/references/bean-model.md`) §"Audit & Version fields" — these are **mandatory** on every domain bean; the bean must implement `AuditedBean` (see `holon-persistence/references/audit-wiring.md` (in plugin `aiup-holon`: glob `**/holon-persistence/references/audit-wiring.md`)); create a companion `<Entity>Model` interface with `BeanPropertySet` and typed `PathProperty` constants for every bean field (exclude audit fields from `LISTING_SUBSET` and `FORM_SUBSET`). **Infer lookup entities**: if the use case or entity model contains any dropdown / combobox or categorical field (status, type, tier, category, industry, country, department, etc.), **always** create a dedicated lookup JavaBean + Model + Service + Flyway migration for each — there are no Java enum types for domain values; link the parent entity via a `Long` foreign-key `id` field. Every lookup service must expose a `findOrCreate(String label)` method (see `holon-persistence/references/datastore-patterns.md`) so users can freely type new values.
-18. **Service**: implement service class using `BeanDatastoreHelper<T>` in the same feature package; call `AuditUtil.stampCreate(bean)` before INSERT and `AuditUtil.stampUpdate(bean)` before UPDATE (see `holon-persistence/references/audit-wiring.md` (in plugin `aiup-holon`: glob `**/holon-persistence/references/audit-wiring.md`)); use `BeanDatastoreHelper` methods for all queries; fall back to raw `BeanDatastore` only when `BeanDatastoreHelper` has no equivalent method (inject `Datastore` via constructor; a `@Service` with constructor injection is allowed when Spring lifecycle is required)
+16. **Feature package**: the feature name is the screen's entity from the screen map (e.g. `customer`, `invoice`); without a map, derive it from the use case. All classes produced in steps below go in `com.example.<app>.<feature>` — bean, model, service, and view in the **same** package. Genuinely cross-cutting classes (application shell, auth config, the audit base class or `AuditUtil`/`AuditedBean`) go in `com.example.<app>.shared`. **Never create `domain/`, `service/`, or `ui/` layer packages** — they break co-location and make the feature-package rule unenforceable.
+17. **Domain + Model**: create or update JavaBean(s) with `@DataPath` / `@Identifier`, `@Caption(value, messageCode)` on **every** user-visible field, and all Jakarta Bean Validation constraints (`@NotNull`, `@NotBlank`, `@Size`, `@Min`, `@Max`, `@Email`, etc.) on mandatory/constrained fields; add the five **audit & version fields** (`createdBy`, `createdDate`, `lastModifiedBy`, `lastModifiedDate`, `version`) as documented in [`references/bean-model.md`](references/bean-model.md) §"Audit & Version fields" — these are **mandatory** on every domain bean; how the bean gets them depends on the project — extend the existing audit base class when Spring Data auditing is wired (holon-saas), otherwise implement `AuditedBean`; read [`references/audit-wiring.md`](references/audit-wiring.md) §"Which mode" first; create a companion `<Entity>Model` interface with `BeanPropertySet` and typed `PathProperty` constants for every bean field (exclude audit fields from `LISTING_SUBSET` and `FORM_SUBSET`). **Infer lookup entities**: if the use case or entity model contains any dropdown / combobox or categorical field (status, type, tier, category, industry, country, department, etc.), **always** create a dedicated lookup JavaBean + Model + Service + Flyway migration for each — there are no Java enum types for domain values; link the parent entity via a `Long` foreign-key `id` field. Every lookup service must expose a `findOrCreate(String label)` method (see `references/datastore-patterns.md`) so users can freely type new values.
+18. **Service**: implement service class using `BeanDatastoreHelper<T>` in the same feature package; in a project without Spring Data auditing call `AuditUtil.stampCreate(bean)` before INSERT and `AuditUtil.stampUpdate(bean)` before UPDATE; where auditing is wired, **never stamp by hand** (see [`references/audit-wiring.md`](references/audit-wiring.md)); use `BeanDatastoreHelper` methods for all queries; fall back to raw `BeanDatastore` only when `BeanDatastoreHelper` has no equivalent method (inject `Datastore` via constructor; a `@Service` with constructor injection is allowed when Spring lifecycle is required)
 19. **View**: implement Holon Vaadin Flow view in the same feature package (`@Route(layout = MainLayout.class)`, `Components.listing(T.class)` for grids / `EntityFormPanel.bean(T.class)` for forms — **never** assemble `FormLayout` + individual `Input` fields; bind each lookup-entity field as a **creatable combobox**: `Input.singleSelect(Long.class).items(svc.findAll(), ...).allowCustomValues(true).onCustomValueSet(v -> { Long id = svc.findOrCreate(v); ... })` — see `references/component-dictionary.md` §5 and `references/holon-vaadin-ui.md` "Lookup-entity combobox"; all validation comes from bean annotations + `.autoRequiredIndicators(true)`, semantic button variants (`.primary()`, `.error()`, etc.) on all buttons, Holon Auth guards); use `Navigator.get().navigateTo(...)` for all programmatic navigation — see [`references/navigation.md`](references/navigation.md); catch `ValidationException` and `DataAccessException` in save callbacks — see [`references/error-handling.md`](references/error-handling.md); **for reactive UI-local state** (loading flag, form mode toggle, selected-row state shared between panels) use `ValueSignal<T>` + `Signal.effect(component, …)`; **for real-time cross-session state** (live counters, shared values, live feeds) use `SharedNumberSignal` / `SharedValueSignal<T>` / `SharedListSignal<T>` declared as `@Bean` and injected via constructor — see [`references/holon-vaadin-ui.md`](references/holon-vaadin-ui.md) §"Vaadin Signals"
 20. **App shell defaults**: ensure the app shell has a working global search field, notifications bell, user avatar with a working Sign out action, and a language switcher (English + at least one additional locale), plus the matching `messages_<lang>.properties` bundle and `LocalizationContext`/`I18NProvider` wiring — see [`references/app-shell-defaults.md`](references/app-shell-defaults.md); this is required even on the first use case implemented in a new app, since it defines the app-wide shell
 21. **Error views**: ensure `NotFoundView`, `InternalErrorView`, and `AccessDeniedView` exist in `shared` (see [`references/error-handling.md`](references/error-handling.md))
-21. **Theme**: load Lumo (or Aura) via `@StyleSheet(Lumo.STYLESHEET)` on the `AppShellConfigurator` class, then add `@StyleSheet("styles.css")` for custom Lumo token overrides; put the overrides in `src/main/resources/META-INF/resources/styles.css` using `html { --lumo-*: ...; }` (Vaadin 25.3 — **do not** use the deprecated `@Theme("<app-name>")` annotation). **Responsiveness — `ResponsiveDiv` for simple cases, CSS for complex cases**: for **simpler** responsive behaviour (mobile/desktop slot swaps, column counts, hide/show regions) prefer the component responsive APIs (`ResponsiveDiv`, `FormLayout.responsiveSteps(...)`, `MasterDetailLayout`, `mobileViewColumn`); for **complex** responsive behaviour (fine-grained breakpoints, spacing, sticky bars, presentation changes that CSS expresses more cleanly) use pure CSS `@media` queries and styles in `styles.css` targeting CSS classes added to the components — see [`references/holon-vaadin-ui.md`](references/holon-vaadin-ui.md) §"Layout builders" and `../implement-from-html/references/css-extraction.md` §"Responsive breakpoints with `@media`"
+21. **Theme and responsiveness**: take both from the library. Load only the stylesheets the library provides (`@StyleSheet(Lumo.STYLESHEET)` on the `AppShellConfigurator`, plus any bundled `context://...` sheet a builder asks for); do **not** use the deprecated `@Theme("<app-name>")` annotation, and **do not write CSS** (no `styles.css` additions, no `@media` rules, no token overrides). Responsive behaviour comes from the component APIs (`ResponsiveDiv`, `FormLayout.responsiveSteps(...)`, `MasterDetailLayout`, `mobileViewColumn`). If a layout cannot be expressed that way, **stop and ask**: it is a gap in the library to be filled there, not in this project - see `rules/holon-stack.md`, "UI source".
 22. **Timezone**: ensure `MainLayout.onAttach` calls `UI.getCurrent().getPage().retrieveExtendedClientDetails(...)` and stores the resulting `ZoneId` in `VaadinSession` as `"userTimezone"`; add a `sessionZone()` static helper; verify all `Instant` display conversions and all save-path `LocalDateTime → Instant` conversions are present — see `references/holon-vaadin-ui.md` §"Timezone-aware display"
 23. Run the Pre-Emit Checklist — fix any violation before proceeding
 24. Verify the full implementation compiles successfully
 25. **Seed demo data** (`demo` Spring profile + `src/main/resources/db/demo-seed/V9NN__*.sql`) so the view is never verified against an empty database — see [`references/demo-data-and-visual-verification.md`](references/demo-data-and-visual-verification.md)
 26. **Mandatory visual verification**: run the app with the `demo` profile, screenshot every implemented view with data loaded, and compare region-by-region against the mockup (if one exists) or the use case's expected layout. Fix and re-verify before reporting completion — do not declare the use case implemented on the strength of compilation alone
+27. **Implementation status**: read the `## Implementation status` section at the end of the use case file before writing anything (it says what is built, what is open and what to do next), and update it when you finish: set each flow and rule you touched to **built** (the code exists), **verified** (you ran it in the application and saw it work) or **tested** (a `@UseCase` test covers it), keep the open decisions and the Next list current, and set `Status:` to `Implemented`. Never set `Done`, `Tested` or `Automated`: only `/coverage-check` allows that. If the file has no such section, add it (see the template below).
 
 ## Resources
 
@@ -195,3 +229,28 @@ and `playwright-test` skills for that.
   assistant (natural-language querying over this use case's data) using the free
   `vaadin-ai-core-flow` module and a Holon Datastore-backed custom `AIController` /
   `DatabaseProvider`.
+
+## Implementation status template
+
+Add this at the end of a use case file that has no such section. Rows: the main scenario, every alternative flow, each business rule the use case owns, each requirement it cites that has a testable claim, and **Tests**.
+
+```markdown
+## Implementation status
+
+Kept up to date by whoever builds or checks a flow. The Administrator edits the table and "Next"; the agent reads them first and updates them when a flow changes. Values: **not started**, **built** (the code exists), **verified** (run in the application and seen to work), **tested** (a `@UseCase` test covers it). The `Status:` line at the top says `Done` or `Tested` only when every row is tested and `/coverage-check` has passed.
+
+| Item | State | Note |
+|---|---|---|
+| Main scenario, steps 1 to N | not started | |
+| A1: <name> | not started | |
+| BR-NNN: <name> | not started | |
+| Tests | not started | |
+
+### Open decisions
+
+- None.
+
+### Next
+
+1. <the first thing to build or check>
+```

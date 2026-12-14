@@ -35,7 +35,8 @@ The catalogue was checked against the library source (`holon-vaadin-flow`, `iyen
 | `new Tag(VaadinIcon, Localizable)` | constructors `(VaadinIcon, String[, Color.Text])` and `(Component, Localizable)` | `Tag.java` |
 | `NotificationUtil.notificationSuccess/Error(Localizable)` | `String` (or `ValidationException`) only | `NotificationUtil` |
 | `Components.appShell().navbarBrand(Localizable)` | `String` only | `AppShellLayoutConfigurator` |
-| `Components.input.*`, `BooleanProperty.isTrue()` | neither exists; use `Input.string()` etc. and `BooleanProperty.eq(true)` | — |
+| `Components.input.*` | does not exist; use `Input.string()` etc. | — |
+| `BooleanProperty.isTrue()` / `isFalse()` | added to holon-core after 12.0.0; with 12.0.0 use `eq(true)` | holon-core `BooleanProperty` |
 | `holon-starter-vaadin-flow` brings the components | it does **not** bring `iyen-core`; declare `com.iyensoft.vaadin:iyen-core` | `holon-saas` / app `pom.xml` |
 
 **Not in the library** (no builder found): file or photo upload, signature capture, tree, print or PDF export, and a documented date-range picker (a `DateRangeField` exists only in an `internal` package). For these the rule below applies: stop and ask the developer.
@@ -298,10 +299,7 @@ Shortcut: `Components.button().text("Save").primary().build()` (delegates to `Bu
 
 ### 7 · Form layout
 
-> 📐 **Responsiveness — `ResponsiveDiv` for simple cases, CSS for complex cases.** For simpler
-> responsive layout prefer the component responsive APIs (`ResponsiveDiv`, `responsiveSteps(...)`);
-> use plain CSS `@media` queries in `styles.css` for complex responsive behaviour. See
-> `css-extraction.md` §"Responsive breakpoints with `@media`".
+> 📐 **Responsiveness — from the component APIs only.** Use `ResponsiveDiv`, `FormLayout.responsiveSteps(...)`, `MasterDetailLayout` + `Sheet` and `mobileViewColumn(...)`. A layout they cannot express is a gap in the library (stop and ask); **no CSS `@media` rules are written** — see `rules/holon-stack.md`, "UI source".
 
 ```java
 // com.holonplatform.vaadin.flow.components.builders.FormLayoutBuilder

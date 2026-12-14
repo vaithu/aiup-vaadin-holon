@@ -60,6 +60,8 @@ org.springframework.boot:spring-boot-starter
 com.holon-platform.*:holon-spring-boot-*
                                         — Holon Spring Boot starters (auto-config)
 org.flywaydb:flyway-core               — schema migrations
+org.springframework:spring-aspects     — Spring Data auditing (the audit columns) needs it on the classpath; versions come from Spring Boot
+org.aspectj:aspectjweaver              — the holon-saas aspects (`@RequiresPermission`, `@AuditAction`, quotas, limits)
 org.postgresql:postgresql              — PostgreSQL driver
 org.junit.jupiter:*                    — test layer
 org.testcontainers:*                   — test layer
@@ -104,6 +106,18 @@ If a UI need cannot be expressed with Holon Vaadin Flow components, the skill MU
 Do **not** silently fall back to raw Vaadin. Do **not** emit a `// FALLBACK:` comment
 and continue. Wait for the developer's explicit guidance, then implement exactly what
 they specify.
+
+**UI source — components and CSS come from the library.** Every component and every style
+an application uses comes from the Holon Vaadin Flow library (`holon-vaadin-flow` and the
+`iyen-core` composites). Skills MUST NOT create a new component class, write CSS (no
+`styles.css` additions, no `@media` rules, no token overrides, **not even as a last resort**),
+or hard-code a colour, font or spacing in Java. When the library lacks something (an upload,
+a signature pad, a tree, a date-range picker, a PDF export), the skill **stops and asks**; the
+gap is closed in the library repository, where every project benefits, never in the
+application. Stylesheets the library itself ships (for example `context://grid-cell.css`) and
+the theme load (`@StyleSheet(Lumo.STYLESHEET)`) are not "writing CSS" and may be used.
+A project's own `CLAUDE.md` may state this rule too; where a skill allows more (for example a
+CSS "last resort"), the stricter project rule wins.
 
 **Spring stereotypes** — Skills MAY emit `@Service`, `@Component`, and `@Repository`
 **when the class needs to participate in Spring's lifecycle** (e.g. `@Transactional`,
@@ -167,6 +181,21 @@ starter; every module is expected and allowed.
 5. The tenant's **operating country** is a tenant `settings` value, read through the tenant
    settings service. It is never a column copied onto business entities and never taken from the
    user. Country-specific rules follow [`country-variation.md`](country-variation.md).
+6. **Name every `@Entity` in lower case**: `@Entity(name = "country")` together with
+   `@Table(name = "country")`. The Holon datastore queries an entity by its lower-cased class name, so
+   the default entity name (`Country`) fails at the first query with
+   `Could not resolve root entity 'country'`. holon-saas's own entities do the same
+   (`@Entity(name = "tenantdetails")`). The mapping test asserts it (`jpa-to-holon-domain`, step 6).
+7. **A write made before anyone is signed in needs a system auditor.** Sign-up, a scheduled job and the
+   credentials store all write without an authenticated user, and holon-saas's
+   `securityContextActorResolver` returns *no* auditor then (it is deliberate: Spring Data's "no
+   auditor"), so the not-null `created_by` column stays empty and the insert fails. Point
+   `@EnableJpaAuditing(auditorAwareRef = ...)` at an `AuditorAware<String>` that falls back to
+   `system`: holon-saas's `ActorOrSystemAuditorAware` over the `ActorResolver` bean, or a lambda
+   `() -> Optional.of(actorResolver.resolveActor())` in a holon-saas that predates it.
+8. **JPA auditing needs `spring-aspects` on the classpath**; without it the application stops at start-up
+   with "Could not configure Spring Data JPA auditing-feature". Add it with `aspectjweaver`, which the
+   holon-saas aspects need as well.
 
 ### holon-saas carve-out for Spring Security and JPA
 
@@ -207,7 +236,7 @@ Skills MUST refuse to emit code containing any of the following. Verification:
 | `org.springframework.security.core.*` | Spring Security | Holon Auth: `Realm`, `Authenticator`, `AuthContext`, `Permission` |
 | `org.springframework.security.config.*` | Spring Security config | Holon Auth bootstrap + filter-chain wiring only if Holon Auth requires it |
 | `com.vaadin.flow.i18n.I18NProvider` and direct `UI.getCurrent().getTranslation(...)` usage | Keep localization consistent with Holon stack conventions | Holon Core i18n (`Localizable` + `LocalizationContext.require().getMessage(key, fallback)`) |
-| `@Theme("<app-name>")` (`com.vaadin.flow.theme.Theme`) | Deprecated in Vaadin 25.3 — the `themes/<name>/` directory approach is removed | `@StyleSheet(Lumo.STYLESHEET)` (or `Aura.STYLESHEET`) followed by `@StyleSheet("styles.css")` on `AppShellConfigurator`; custom CSS in `src/main/resources/META-INF/resources/styles.css` |
+| `@Theme("<app-name>")` (`com.vaadin.flow.theme.Theme`) | Deprecated in Vaadin 25.3 — the `themes/<name>/` directory approach is removed | `@StyleSheet(Lumo.STYLESHEET)` (or `Aura.STYLESHEET`) on `AppShellConfigurator`; no CSS is written (see *UI source* above) |
 
 > **Spring stereotypes note:** `@Service`, `@Component`, and `@Repository` are **permitted**
 > (see *Allowed Dependencies*) when the class needs Spring lifecycle participation, but
@@ -346,7 +375,7 @@ Use **typed sub-types** wherever available — they expose the richer query expr
 - `NumericProperty<T>` → `.count()`, `.sum()`, `.avg()`, `.min()`, `.max()`
 - `StringProperty` → `.contains()`, `.startsWith()`, `.endsWith()`, case-insensitive variants
 - `TemporalProperty<T>` → `.year()`, `.month()`, `.day()`, `.hour()`
-- `BooleanProperty` → `.eq(true)`, `.eq(false)` (there is no `isTrue()` / `isFalse()`)
+- `BooleanProperty` → `.isTrue()`, `.isFalse()` (added to holon-core after 12.0.0; with 12.0.0 use `.eq(true)`, `.eq(false)`)
 
 ```java
 // e.g. OrderModel.java — same feature package as Order.java
@@ -375,6 +404,12 @@ Every service wraps a `BeanDatastoreHelper<T>` instance. **Always use its method
 Only fall back to the raw `BeanDatastore` / `Datastore` when `BeanDatastoreHelper` has no
 equivalent (add a `// FALLBACK:` comment).
 
+**`helper.save(bean)` returns the generated id and the version** in `getResult()`; pass no option.
+`BeanDatastore` asks for `DefaultWriteOption.BRING_BACK_GENERATED_IDS_AND_VERSION` on every insert, update
+and save. A build of `holon-datastore-jpa` from before the `JpaInsert` fix honoured that option for the
+version only, so on such a build the id stays `null`: pass `DefaultWriteOption.BRING_BACK_GENERATED_IDS` as
+well, or take the fixed build. A following write that needs the id (a child row, a foreign key) depends on it.
+
 ```java
 import com.holonplatform.core.datastore.beans.BeanDatastore;
 import com.holonplatform.core.datastore.beans.BeanDatastoreHelper;
@@ -383,10 +418,10 @@ import com.holonplatform.core.datastore.beans.BeanDatastoreHelper;
 BeanDatastoreHelper<Order> helper =
     BeanDatastoreHelper.of(BeanDatastore.of(datastore), Order.class);
 
-// Find all
-Stream<Order> all = helper.findAll();
+// Read a bounded page (there is no unbounded findAll())
+Stream<Order> firstPage = helper.findPage(0, 50, OrderModel.CREATED_AT.desc());
 
-// Find all with filter + sort (use typed PathProperty from the Model interface)
+// Read the rows a filter selects, with a sort (the filter is required; use typed PathProperty from the Model interface)
 Stream<Order> pending = helper.findAll(
     OrderModel.STATUS.eq("PENDING"),
     OrderModel.CREATED_AT.desc());
@@ -422,8 +457,7 @@ helper.withTransaction(tx -> {
 
 **Helper pitfalls found by compiling against the library:**
 
-- `BeanDatastoreHelper` has no sort-only `findAll(QuerySort)`. To sort without filtering, pass a filter every row passes, for example `findAll(Model.ID.isNotNull(), Model.NAME.asc())`.
-- `BooleanProperty` has `eq(true)`, not `isTrue()`.
+- `BeanDatastoreHelper` has no `findAll()` without a filter and no sort-only overload, on purpose: reading every row is unbounded. Read a list with `findPage(page, size, sort)` or `findSlice(limit, offset, sort)`, and use `findAll(filter, sort)` only for a set the filter keeps naturally small; the filter must not be null. (holon-core removed the unbounded overloads after 12.0.0; with 12.0.0 they still compile but must not be used.)
 - A `DateTime` attribute is an `Instant` in the bean and `TIMESTAMP WITH TIME ZONE` in the migration (`JPA-008`).
 
 See [`skills/holon-persistence/references/datastore-patterns.md`](../skills/holon-persistence/references/datastore-patterns.md)
@@ -642,8 +676,8 @@ Generated code MUST follow these principles in addition to the stack rules above
   rather than long constructors or event handlers.
 - **No duplication** — share a single `BeanPropertySet<T>` constant per bean; reuse services
   across views instead of re-querying the Datastore inline.
-- **Always lazy-load; never eagerly fetch** — `BeanDatastoreHelper.findAll()` returns a
-  `Stream<T>` backed by a server-side cursor. Pass that `Stream` directly to
+- **Always lazy-load; never eagerly fetch** — `BeanDatastoreHelper.findAll(filter)`, `findPage(…)` and
+  `findSlice(…)` return a `Stream<T>` backed by a server-side cursor. Pass that `Stream` directly to
   `ListingBundleBuilder.fetch(...)`, `KanbanBoard.setItems(...)`, and any other data-binding
   call. **Never call `.toList()` inside a UI fetch callback** — doing so materialises the
   entire result set in JVM heap before the grid renders a single row. Reserve `.toList()` for
