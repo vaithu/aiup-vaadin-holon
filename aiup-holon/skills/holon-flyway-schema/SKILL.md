@@ -189,6 +189,9 @@ CREATE TABLE room
 
 ## Generating the migrations (the generator)
 
+The entity model should come from `/holon-entity-model` (not the core `/entity-model`): only it adds the audit columns to every
+entity, including lookup tables, with `version` as `Long`; the generator warns when they are missing.
+
 Do not hand-write 100 tables. Run the generator, which reads `docs/entity_model.md` and writes one
 file per table in dependency order:
 
@@ -206,6 +209,10 @@ node <plugin>/skills/holon-flyway-schema/references/generate-migrations.js \
 | `--external` | entities provided by the framework, which get no migration (default `APP_USER=tenant_users`) |
 | `--no-tenant-tables` | skip the platform `tenant`, `tenant_features`, `tenant_attributes` file |
 | `--dry-run`, `--force` | report only; overwrite existing generated files |
+
+**One file per table.** The generator writes one script per table, in dependency order, in one run. That is the exception to "one
+script per change" above, and it is allowed only for a run that creates tables nobody has applied yet; a later change to existing
+tables is one hand-written script.
 
 What it does: maps the entity model's types and rules to SQL (`DateTime` becomes
 `TIMESTAMP WITH TIME ZONE`, an optional foreign key is read from "References X" in the description),

@@ -59,6 +59,27 @@ Before emitting the test summary:
 The gate ships in **report mode** (non-failing) — see the guardrail doc for the
 toggles that turn it into a hard gate once the baseline is triaged.
 
+## Entity mapping test
+
+For every entity of the use case write `<Entity>MappingTest` in the entity's package under `src/test/java`:
+
+```java
+class CountryMappingTest {
+    @Test
+    void countryIsSafeForTheHolonDatastore() {
+        HolonEntityMappingValidator.assertValid(Country.class);   // com.holonplatform.multitenant.testing
+    }
+    @Test
+    void entityNameIsTheLowerCaseClassName() {
+        // the Holon datastore queries an entity by its lower-cased class name
+        assertEquals("country", Country.class.getAnnotation(jakarta.persistence.Entity.class).name());
+    }
+}
+```
+
+It needs no database. It catches a missing setter, a non-public constructor or an `@ElementCollection` that would otherwise fail,
+or silently drop rows, at runtime. Add: the property set contains every mapped field; `LISTING` has the identifier; `FORM` does not.
+
 ## Constraints
 
 **Read [`../../rules/holon-stack.md`](../../rules/holon-stack.md) before generating.**

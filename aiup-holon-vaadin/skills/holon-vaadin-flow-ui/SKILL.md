@@ -117,7 +117,7 @@ Read `docs/architecture/screens.md` (the project's screen map) **before writing 
   screen **change that view**; check what already exists in the feature package before writing.
 - Take the route, the roles and the side-navigation section from the map; do not choose your own.
 - If the project has **no screen map**, say so before writing a view: without one this skill will
-  create a view per use case. Ask the user whether to write the map first.
+  create a view per use case. Ask the user whether to write the map first; the format is in [`references/screens-template.md`](references/screens-template.md).
 - Report in the summary which screen the use case went on and what was added to it.
 
 ## Pre-Emit Checklist
@@ -167,7 +167,7 @@ Read `docs/architecture/screens.md` (the project's screen map) **before writing 
 - [ ] **Demo data seeded** (`demo` Spring profile, `src/main/resources/db/demo-seed/V9NN__demo_seed_<entity>.sql`, 5–10 realistic rows per entity + at least one row per lookup table) — see [`references/demo-data-and-visual-verification.md`](references/demo-data-and-visual-verification.md)
 - [ ] **Mandatory visual verification performed**: app run with the `demo` profile, implemented view(s) screenshotted with data loaded, compared region-by-region against the mockup and its Visual Region Inventory **when the project has one**, otherwise against the use case flows and the screen map — no region rendered empty; screenshots + comparison notes attached to the final report
 - [ ] **Phone screen**: a list or detail screen has a phone version that is not the desktop page made narrow. Before it is built, its phone mockup (`mockups/<area>/crm-mockup-mobile`, see `/native-look` Step 1) is approved by the user; everything the desktop shows is on the phone, on the list or on the screen a row opens; the work is checked with `/native-look UC-XXX`
-- [ ] **Implementation status updated**: the use case's `## Implementation status` section shows every flow and rule you touched as built, verified or tested, lists the open decisions and the next step, and `Status:` is `Implemented` (never `Done`, `Tested` or `Automated` without `/coverage-check`)
+- [ ] **Implementation status reported**: the report lists every flow and rule you touched as built, verified or tested, the open decisions and the next step; the use case file is not edited (run directly, outside `/use-case-implement`, you may update its `## Implementation status` section; never `Done`, `Tested` or `Automated` without `/use-case-coverage`)
 
 ## Workflow
 
@@ -200,7 +200,7 @@ Read `docs/architecture/screens.md` (the project's screen map) **before writing 
 24. Verify the full implementation compiles successfully
 25. **Seed demo data** (`demo` Spring profile + `src/main/resources/db/demo-seed/V9NN__*.sql`) so the view is never verified against an empty database — see [`references/demo-data-and-visual-verification.md`](references/demo-data-and-visual-verification.md)
 26. **Mandatory visual verification**: run the app with the `demo` profile, screenshot every implemented view with data loaded, and compare region-by-region against the mockup (if one exists) or the use case's expected layout. Fix and re-verify before reporting completion — do not declare the use case implemented on the strength of compilation alone
-27. **Implementation status**: read the `## Implementation status` section at the end of the use case file before writing anything (it says what is built, what is open and what to do next), and update it when you finish: set each flow and rule you touched to **built** (the code exists), **verified** (you ran it in the application and saw it work) or **tested** (a `@UseCase` test covers it), keep the open decisions and the Next list current, and set `Status:` to `Implemented`. Never set `Done`, `Tested` or `Automated`: only `/coverage-check` allows that. If the file has no such section, add it (see the template below).
+27. **Implementation status**: read the `## Implementation status` section of the use case file, when it has one, before writing anything. At the end, report each flow and rule you touched as **built** (the code exists), **verified** (you ran it in the application and saw it work) or **tested**, with the open decisions and the Next list. **Run from `/use-case-implement`, edit no file under `docs/`** — the report is the record, and `/use-case-spec UC-XXX` adds the section. Run directly, update the section yourself (template below) and set `Status:` to `Implemented`; never `Done`, `Tested` or `Automated`: only `/use-case-coverage` suggests them.
 
 ## Resources
 

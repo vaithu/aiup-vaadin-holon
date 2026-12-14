@@ -116,6 +116,8 @@ only for specs whose status claims completion.
 | Construction | `/stack`                 | Record layers and the Holon skill per layer in `docs/architecture/stack.md` (core) |
 | Construction | `/use-case-implement UC-XXX` | Orchestrator (core): runs `holon-flyway-schema` → `holon-persistence` → `holon-vaadin-flow-ui` |
 | Construction | `/holon-flyway-schema` | Layer: Flyway migrations for holon-saas (schema per tenant, generator). Upstream `/flyway-schema` (aiup-flyway) is vendored for non-saas projects |
+| Elaboration  | `/holon-entity-model`  | Use instead of core `/entity-model` once `docs/entity_model.md` exists (and for holon-saas): audit columns on every entity (`version` Long), `**Schema:** platform`, framework entities, validated by script |
+| Construction | `/native-look UC-XXX`   | Native iOS/Android look of mobile views by fixing framework CSS, never view by view |
 | Construction | `/holon-persistence`     | Layer: JavaBean, BeanPropertySet Model, `BeanDatastoreHelper` service |
 | Construction | `/holon-vaadin-flow-ui`       | Layer: Holon Vaadin views, Holon Auth guards |
 | Construction | `/implement-from-html`   | Infer entities, roles, Holon Vaadin components from an HTML mockup |

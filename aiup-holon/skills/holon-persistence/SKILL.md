@@ -46,7 +46,7 @@ the lookup entities and their `findOrCreate`, and gaps recorded in `docs/open_qu
 # JPA → Holon Platform Domain Layer
 
 Convert the JPA entity (or entities) identified by $ARGUMENTS into a Holon Platform domain
-layer. Each entity produces **four artefacts and one test** in a single pass:
+layer. Each entity produces **four artefacts** in a single pass:
 
 1. **The entity** — annotated with `@Caption` (I18N) and Jakarta Validation constraints,
    extending the project's audit base class.
@@ -56,9 +56,18 @@ layer. Each entity produces **four artefacts and one test** in a single pass:
    `ValidationMessages.properties` (validation texts) under `src/main/resources/`.
 4. **`<Entity>Service`** — a Spring `@Service` that reads and writes only through
    `BeanDatastoreHelper<T>`.
-5. **`<Entity>MappingTest`** — runs holon-saas's `HolonEntityMappingValidator` on the entity.
+
+The mapping test of each entity belongs to `/holon-persistence-test`, not to this skill: `/use-case-implement` writes no tests.
 
 There is **no repository** by default (Step 4).
+
+## Fresh project: the build file
+
+Without a `pom.xml`, start from [`references/pom-skeleton.xml`](references/pom-skeleton.xml). It follows the "Parent POM" rule of
+`holon-stack.md`: parent `com.iyensoft:parent:2.1.0`, `org.junit:junit-bom` imported **before** `spring-boot-dependencies`, the
+holon-saas, Vaadin and Holon Vaadin Flow BOMs, `iyen-core` (not pulled in by the starter), `spring-boot-starter-flyway` +
+`flyway-database-postgresql`. A dependency with a version of its own is asked first (`/use-case-implement`, Decision Rights);
+`iyen-core` is such a dependency when only a snapshot is installed: say so and recommend `/architecture-decision`.
 
 ## The project decides, not this skill
 
@@ -103,8 +112,6 @@ com.<org>.<app>.shared/
 src/main/resources/
   messages.properties                 captions (Step 3)
   ValidationMessages.properties       validation texts (Step 3)
-src/test/java/com/<org>/<app>/<feature>/bean/        (same package as the bean)
-  <Entity>MappingTest.java            mapping test (Step 6)
 ```
 
 There are exactly four role sub-packages below a feature (`bean`, `model`, `service`, `views`) and no top-level `domain/` or other layer packages. An entity used by two or
@@ -298,32 +305,15 @@ Rules:
 - **Writes go through `helper.save/insert/update/delete`**, never `repository.save()` (`JPA-040`).
 - Hand-written queries use the `*Model` constants, not strings.
 
-## Step 6 — The mapping test
+## Step 6 — No tests here
 
-```java
-class CountryMappingTest {
-    @Test
-    void countryIsSafeForTheHolonDatastore() {
-        HolonEntityMappingValidator.assertValid(Country.class);   // com.holonplatform.multitenant.testing
-    }
-    @Test
-    void entityNameIsTheLowerCaseClassName() {
-        // the Holon datastore queries an entity by its lower-cased class name
-        assertEquals("country", Country.class.getAnnotation(jakarta.persistence.Entity.class).name());
-    }
-    // plus: the property set contains every mapped field; LISTING has the identifier; FORM does not.
-}
-```
+The mapping test (`HolonEntityMappingValidator`, entity name, property sets) is written by `/holon-persistence-test`; see its
+"Entity mapping test" section. This skill writes no test class.
 
-This is the build-time version of the holon-saas checklist: it catches a missing setter, a
-non-public constructor or an `@ElementCollection` that would otherwise fail, or silently drop
-rows, at runtime.
-
-## Step 7 — Compile and test gate
+## Step 7 — Compile gate
 
 ```
 mvn -q compile        # or ./mvnw compile when the project has a wrapper
-mvn -q test
 ```
 
 Fix every error before the next entity. Common ones:

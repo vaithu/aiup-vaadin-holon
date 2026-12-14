@@ -123,6 +123,15 @@ function build(sec) {
 }
 
 for (const s of sections) if (!external[s.name] && !s.rows.length) problem(`${s.name}: no attribute table found (the header row must start with "| Attribute |")`);
+// Warn, do not stop: a model written by the core /entity-model skill does not know the holon-saas audit columns.
+const AUDIT = ["created_by", "created_date", "last_modified_by", "last_modified_date", "version"];
+for (const s of sections) if (!external[s.name] && s.rows.length) {
+  const names = s.rows.map(r => r[0]);
+  const missing = AUDIT.filter(c => !names.includes(c));
+  if (missing.length) console.warn(`warning: ${s.name} has no audit column(s) ${missing.join(", ")}; use /holon-entity-model to add them`);
+  const v = s.rows.find(r => r[0] === "version");
+  if (v && v[2] !== "Long") console.warn(`warning: ${s.name}.version is ${v[2]}; the audit base class maps a Long (BIGINT)`);
+}
 const built = sections.filter(s => !external[s.name] && s.rows.length).map(build);
 const order = (group) => {
   const out = [], done = new Set();
