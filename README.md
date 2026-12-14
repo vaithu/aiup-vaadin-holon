@@ -26,7 +26,7 @@ plugins:
 /plugin install aiup-vaadin-holon
 ```
 
-`aiup-core` provides the stack-agnostic AIUP process. `aiup-vaadin-holon`
+`aiup-core` provides the stack-agnostic AIUP process. `aiup-holon`, `aiup-holon-vaadin`
 provides Holon/Vaadin application construction, testing, and enforcement
 skills. Use both for the complete workflow.
 
@@ -95,14 +95,14 @@ edits a document; fix its findings with the skill that owns the file.
 
 For a new feature, follow this order:
 
-1. `/holon-flyway-schema` creates the schema migration from
+1. `/flyway-schema` creates the schema migration from
    `docs/entity_model.md`.
 2. `/use-case-implement UC-XXX` reads the use-case specification and entity model and
    creates the feature's domain model, persistence, view, and security wiring.
 3. Use `/holon-persistence-test UC-XXX` for persistence behavior and
-   `/holon-vaadin-ui-test UC-XXX` for server-side Vaadin view behavior.
+   `/holon-vaadin-flow-ui-test UC-XXX` for server-side Vaadin view behavior.
 4. Create an end-to-end journey with `/test-case`, then implement it with
-   `/holon-e2e-test TC-XXX`.
+   `/playwright-e2e-test TC-XXX`.
 
 The database schema comes before Java model code so the bean property paths and
 database columns stay aligned. If a mockup is the starting point,
@@ -187,9 +187,9 @@ idioms over raw Vaadin or Spring alternatives:
 - **Dependency injection:** constructor injection; prefer Holon `Context`
   where appropriate. Avoid field injection with `@Autowired`.
 
-See [`aiup-vaadin-holon/rules/holon-stack.md`](aiup-vaadin-holon/rules/holon-stack.md)
+See [`aiup-holon/rules/holon-stack.md`](aiup-holon/rules/holon-stack.md)
 for the authoritative allow/ban list and
-[`aiup-vaadin-holon/README.md`](aiup-vaadin-holon/README.md) for stack setup,
+[`aiup-holon/README.md`](aiup-holon/README.md) for stack setup,
 plugin skills, and detailed examples.
 
 The stack targets Java 25, Holon Platform 12.x, Vaadin Flow 25.3, and Spring
@@ -220,11 +220,11 @@ the stack rules for exact artifact versions and setup requirements.
 | `/next` | Read-only: names the next command for the project's current state |
 | `/reverse-engineer` | Recover AIUP artifacts from an existing codebase |
 
-### Holon/Vaadin construction and enforcement (`aiup-vaadin-holon`)
+### Holon/Vaadin construction and enforcement (`aiup-holon`, `aiup-holon-vaadin`)
 
 | Skill | Use |
 |---|---|
-| `/holon-flyway-schema` | Create Flyway migrations from the entity model |
+| `/flyway-schema` | Create Flyway migrations from the entity model |
 | `/use-case-implement UC-XXX` | Implement a use case with Holon and Vaadin |
 | `/implement-from-html <file>` | Infer feature artifacts from an HTML mockup |
 | `/specify-from-html <file>` | From an HTML mockup, write every spec doc and the Flyway migrations — no code, no tests |
@@ -232,8 +232,8 @@ the stack rules for exact artifact versions and setup requirements.
 | `/jpa-to-holon-views [EntityName]` | Create responsive Holon/Vaadin views for an existing entity |
 | `/ai-assistant UC-XXX` | Add an AI chat assistant with read-only Holon Datastore access |
 | `/holon-persistence-test UC-XXX` | Test persistence using JUnit, Testcontainers, and Flyway |
-| `/holon-vaadin-ui-test UC-XXX` | Test Vaadin views server-side without a browser |
-| `/holon-e2e-test UC-XXX` or `/holon-e2e-test TC-XXX` | Add browser-based use-case or journey tests |
+| `/holon-vaadin-flow-ui-test UC-XXX` | Test Vaadin views server-side without a browser |
+| `/playwright-e2e-test UC-XXX` or `/playwright-e2e-test TC-XXX` | Add browser-based use-case or journey tests |
 | `/traceability-sensors` | Install executable spec-to-test traceability checks |
 | `/architecture-rules` | Enforce stack and source conventions |
 | `/use-case-coverage UC-XXX` or `/use-case-coverage TC-XXX` | Audit meaningful test coverage before asserting completion |
@@ -245,7 +245,8 @@ the stack rules for exact artifact versions and setup requirements.
 .
 ├── .claude-plugin/marketplace.json
 ├── aiup-core/                 # Stack-agnostic AIUP skills
-├── aiup-vaadin-holon/         # Holon/Vaadin construction and harness skills
+├── aiup-holon/                # Holon persistence layer, rules, harness
+├── aiup-holon-vaadin/         # Holon Vaadin UI layer and extras
 ├── demo/crm-minimal/          # Worked example application
 ├── CLAUDE.md                  # Repository contributor guidance
 └── README.md
@@ -258,7 +259,7 @@ the Holon/Vaadin implementation patterns, and the spec-to-code workflow. See
 ## Contributing
 
 - Keep the core skills stack-agnostic and put Holon-specific construction
-  guidance in `aiup-vaadin-holon/`.
+  guidance in `aiup-holon/` and `aiup-holon-vaadin/`.
 - Every construction skill must include a **Constraints** section and follow
   the allow/ban rules in `rules/holon-stack.md`.
 - When changing skills, update the corresponding plugin version and related
