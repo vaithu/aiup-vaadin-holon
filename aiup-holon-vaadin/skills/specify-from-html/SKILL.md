@@ -335,4 +335,4 @@ Report, in this order:
 8. **Open questions** recorded (`OQ-NNN`).
 9. **Suggested next skills** — `/use-case-implement UC-NNN` (or `/implement-from-html`
    for pixel fidelity), then `/holon-persistence-test`, `/holon-vaadin-flow-ui-test`,
-   `/playwright-e2e-test`. Suggest only; do not run them.
+   `/holon-vaadin-e2e-test`. Suggest only; do not run them.

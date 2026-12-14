@@ -115,7 +115,7 @@ Four things in there are deliberate:
 - **`if: always()` on both report steps.** The run you most need the artifacts
   from is the one that failed.
 - **`e2e-snapshots-actual/`** is uploaded so a visual-regression failure can be
-  inspected without reproducing it locally. See `/playwright-e2e-test`.
+  inspected without reproducing it locally. See `/holon-vaadin-e2e-test`.
 - **`concurrency` with `cancel-in-progress`.** Playwright and Testcontainers
   runs are long; without this a busy branch queues them.
 

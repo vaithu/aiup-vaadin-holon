@@ -35,7 +35,7 @@ description: >
 
 End the report with: views and routes created, roles guarding each, gaps recorded in `docs/open_questions.md`,
 and visual-verification screenshots. Next: `/use-case-test UC-XXX` (→ `/holon-persistence-test`,
-`/holon-vaadin-flow-ui-test`, `/playwright-e2e-test`).
+`/holon-vaadin-flow-ui-test`, `/holon-vaadin-e2e-test`).
 
 # Implement Use Case
 

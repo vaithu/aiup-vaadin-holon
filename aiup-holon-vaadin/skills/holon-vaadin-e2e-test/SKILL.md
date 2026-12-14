@@ -1,6 +1,17 @@
-# E2E (Playwright) addendum for Holon views
-
-> Holon-specific rules on top of upstream `/playwright-e2e-test` (plugin aiup-playwright): traceability naming, denied-permission path, Vaadin shadow-DOM locators and visual regression.
+---
+name: holon-vaadin-e2e-test
+description: >
+  Creates Playwright browser-based end-to-end tests for Holon Vaadin Flow views.
+  Tests run against a running application at http://localhost:8080. Covers the
+  happy path, at least one denied-permission path, and visual regression
+  screenshots (assertThat(page).hasScreenshot) for key stable view states.
+  Use when the user asks to "write Playwright tests", "create e2e tests",
+  "write integration tests", "test in the browser", "write E2E tests",
+  "test the full stack in a browser", "add screenshot tests", "add visual
+  regression", or mentions end-to-end testing, browser tests, Playwright for
+  Vaadin, toHaveScreenshot, or E2E tests for UC-XXX.
+  Normally run by /use-case-test as the E2E layer and by /test-case-implement for TC-XXX; it can also be run directly.
+---
 
 # Playwright E2E Tests
 
@@ -17,7 +28,7 @@ Before writing any tests, verify that the following artifacts exist:
 If any artifact is missing, **stop** and tell the user which skill to run first:
 > "`docs/use_cases/UC-XXX-*.md` not found — run `/use-case-spec UC-XXX` first."  
 > "`docs/test_cases/TC-XXX-*.md` not found — run `/test-case UC-XXX …` first." (if testing a TC journey)  
-> "No Vaadin view implementation found — run `/use-case-implement UC-XXX` first, then re-run `/playwright-e2e-test`."
+> "No Vaadin view implementation found — run `/use-case-implement UC-XXX` first, then re-run `/holon-vaadin-e2e-test`."
 
 Do not attempt to generate Playwright tests against unimplemented views.
 

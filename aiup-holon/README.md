@@ -28,7 +28,7 @@ first.
                                                              │
                                               /test-case UC-XXX …
                                                              │
-                                              /playwright-e2e-test TC-XXX
+                                              /holon-vaadin-e2e-test TC-XXX
 ```
 
 | # | Skill | Key prerequisite |
@@ -40,7 +40,7 @@ first.
 | 5 | `/flyway-schema` | `docs/entity_model.md` |
 | 6 | `/use-case-implement UC-XXX` | use case spec + entity model + Flyway migrations |
 | 7 | `/test-case UC-XXX …` | `docs/use_cases/UC-XXX-*.md` |
-| 8 | `/holon-persistence-test`, `/holon-vaadin-flow-ui-test`, `/playwright-e2e-test` | implemented service/view + Flyway migrations |
+| 8 | `/holon-persistence-test`, `/holon-vaadin-flow-ui-test`, `/holon-vaadin-e2e-test` | implemented service/view + Flyway migrations |
 
 > **Why schema-first?** `@DataPath` field names on JavaBeans must match the exact column names
 > produced by the Flyway migrations. Migrations are generated from the entity model *before*
@@ -61,7 +61,7 @@ first.
 | Specify from HTML | `/specify-from-html <file>` | HTML mockup | `docs/vision.md` (only when needed), requirements, entity model, use case diagram + specs, shared business rules, open questions, `db/migration/V*.sql` — no code, no tests |
 | Datastore Test | `/holon-persistence-test UC-XXX` | use case spec | JUnit 5 + Testcontainers integration tests |
 | Holon Vaadin Test | `/holon-vaadin-flow-ui-test UC-XXX` | use case spec | Vaadin Browserless server-side tests |
-| Playwright Test | `/playwright-e2e-test UC-XXX` | use case spec | Browser E2E tests |
+| Playwright Test | `/holon-vaadin-e2e-test UC-XXX` | use case spec | Browser E2E tests |
 | Traceability Sensors | `/traceability-sensors` | `docs/use_cases/`, `docs/test_cases/`, `docs/business_rules.md` | `@UseCase` / `@TestCase` annotations + three JUnit sensors that read `docs/` from disk |
 | Architecture Rules | `/architecture-rules` | `rules/holon-stack.md` | `ArchitectureTest` (ArchUnit) + test-layer and source-level convention sensors, plus `@Fallback` |
 | Coverage Check | `/use-case-coverage UC-XXX` | use case spec + its tests | An audit verdict per flow — run before raising `Status:` to `Done` |

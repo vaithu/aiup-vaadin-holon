@@ -102,7 +102,7 @@ For a new feature, follow this order:
 3. Use `/holon-persistence-test UC-XXX` for persistence behavior and
    `/holon-vaadin-flow-ui-test UC-XXX` for server-side Vaadin view behavior.
 4. Create an end-to-end journey with `/test-case`, then implement it with
-   `/playwright-e2e-test TC-XXX`.
+   `/holon-vaadin-e2e-test TC-XXX`.
 
 The database schema comes before Java model code so the bean property paths and
 database columns stay aligned. If a mockup is the starting point,
@@ -233,7 +233,7 @@ the stack rules for exact artifact versions and setup requirements.
 | `/ai-assistant UC-XXX` | Add an AI chat assistant with read-only Holon Datastore access |
 | `/holon-persistence-test UC-XXX` | Test persistence using JUnit, Testcontainers, and Flyway |
 | `/holon-vaadin-flow-ui-test UC-XXX` | Test Vaadin views server-side without a browser |
-| `/playwright-e2e-test UC-XXX` or `/playwright-e2e-test TC-XXX` | Add browser-based use-case or journey tests |
+| `/holon-vaadin-e2e-test UC-XXX` or `/holon-vaadin-e2e-test TC-XXX` | Add browser-based use-case or journey tests |
 | `/traceability-sensors` | Install executable spec-to-test traceability checks |
 | `/architecture-rules` | Enforce stack and source conventions |
 | `/use-case-coverage UC-XXX` or `/use-case-coverage TC-XXX` | Audit meaningful test coverage before asserting completion |

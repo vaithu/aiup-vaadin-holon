@@ -13,7 +13,7 @@ its own `/implement`, `/flyway-migration`, `/datastore-test`, `/holon-vaadin-tes
 | `/jpa-to-holon-domain` | `/holon-persistence` |
 | `/datastore-test` | `/holon-persistence-test`, run by `/use-case-test` |
 | `/holon-vaadin-test` | `/holon-vaadin-flow-ui-test`, run by `/use-case-test` |
-| `/playwright-test` | upstream `/playwright-e2e-test` (aiup-playwright) + `holon-vaadin-flow-ui-test/references/e2e-holon-addendum.md` |
+| `/playwright-test` | `/holon-vaadin-e2e-test` |
 | `/coverage-check` | `/use-case-coverage UC-XXX`, `/test-case-coverage TC-XXX` (agent `uc-coverage-layered`) |
 | `/adr` | `/architecture-decision` |
 | `/implement-from-html`, `/implement-master-detail`, `/jpa-to-holon-views`, `/specify-from-html`, `/ai-assistant` | unchanged |

@@ -43,11 +43,12 @@ All illustrative code lives inside `SKILL.md` / `references/` files as fenced sn
 │       └── session-guards/                  # .claude/hooks — evidence before a turn ends
 ├── aiup-flyway/  aiup-playwright/            # vendored upstream layer plugins (migration, E2E; 46db328)
 └── aiup-holon-vaadin/                       # Holon + Vaadin Flow UI layer
-    ├── .claude-plugin/plugin.json           # depends on aiup-core, aiup-holon, aiup-playwright (vendored upstream)
+    ├── .claude-plugin/plugin.json           # depends on aiup-core, aiup-holon
     ├── .mcp.json                            # context7, Vaadin, JavaDocs, Playwright (no jOOQ/Karibu)
     └── skills/
         ├── holon-vaadin-flow-ui/            # UI layer: Holon Vaadin views
-        ├── holon-vaadin-flow-ui-test/       # UI test layer (Browserless) + references/e2e-holon-addendum.md
+        ├── holon-vaadin-flow-ui-test/       # UI test layer (Browserless)
+        ├── holon-vaadin-e2e-test/           # E2E layer (Playwright, Java)
         ├── implement-from-html/  implement-master-detail/  jpa-to-holon-views/   # Holon extras
         ├── specify-from-html/               # /specify-from-html <file> — specs + migrations, no code/tests
         └── ai-assistant/                    # /ai-assistant UC-XXX (free vaadin-ai-core-flow + Holon Datastore)
@@ -55,7 +56,7 @@ All illustrative code lives inside `SKILL.md` / `references/` files as fenced sn
 
 The layer skills are not run directly in a normal flow: `/stack` records them in
 `docs/architecture/stack.md` (Migration → `holon-flyway-schema`, Persistence → `holon-persistence`,
-Service → `–` (thin UI + domain, record an ADR), UI → `holon-vaadin-flow-ui`, E2E → `playwright-e2e-test`), then
+Service → `–` (thin UI + domain, record an ADR), UI → `holon-vaadin-flow-ui`, E2E → `holon-vaadin-e2e-test`), then
 `/use-case-implement` and `/use-case-test` run them. The deprecated combined-plugin commands
 (`/implement`, `/flyway-migration`, `/datastore-test`, `/holon-vaadin-test`, `/playwright-test`, `/coverage-check`)
 no longer exist; see `docs/migration.md`.
@@ -122,7 +123,7 @@ only for specs whose status claims completion.
 | Construction | `/ai-assistant UC-XXX`   | Add an AI-powered chat assistant (free `vaadin-ai-core-flow`: `AIOrchestrator`, `MessageList`/`MessageInput`, `SpringAILLMProvider`) backed by a Holon `Datastore` custom `AIController`/`DatabaseProvider`; no commercial AI controllers |
 | Construction | `/holon-persistence-test UC-XXX` | JUnit 5 + Testcontainers Postgres + Flyway + Holon Datastore integration tests |
 | Construction | `/holon-vaadin-flow-ui-test UC-XXX` | Server-side Vaadin Browserless unit tests (vaadin-testbench-unit-junit) |
-| Construction | `/playwright-e2e-test` | Upstream E2E skill (aiup-playwright); Holon addendum in `holon-vaadin-flow-ui-test/references/e2e-holon-addendum.md` |
+| Construction | `/holon-vaadin-e2e-test` | Layer: Playwright (Java) browser E2E for Holon Vaadin views |
 | Construction | `/traceability-sensors`  | Install the JUnit sensors that fail the build when `docs/` and the tests disagree |
 | Construction | `/architecture-rules`    | Turn `holon-stack.md` into ArchUnit rules (banned imports, injection, layers, test naming) |
 | Transition   | `/use-case-coverage UC-XXX` | Read-only audit of whether a UC/TC is really covered, before its `Status:` claims `Done` |

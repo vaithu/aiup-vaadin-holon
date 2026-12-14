@@ -1,8 +1,8 @@
 # aiup-holon-vaadin
 
 UI layer of the Holon + Vaadin Flow stack for the AI Unified Process. Layer skills: `holon-vaadin-flow-ui`,
-`holon-vaadin-flow-ui-test` (E2E: upstream `/playwright-e2e-test` from `aiup-playwright`, plus
+`holon-vaadin-flow-ui-test` (E2E: upstream `/holon-vaadin-e2e-test` from `aiup-playwright`, plus
 `holon-vaadin-flow-ui-test/references/e2e-holon-addendum.md`). Extras: `implement-from-html`,
 `implement-master-detail`, `jpa-to-holon-views`, `specify-from-html`, `ai-assistant`.
-Requires `aiup-core`, `aiup-holon` (rules, migration + persistence layers), `aiup-playwright`.
+Requires `aiup-core`, `aiup-holon` (rules, migration + persistence layers).
 Run via `/stack` → `/use-case-implement` → `/use-case-test`.

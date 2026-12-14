@@ -107,7 +107,7 @@ browser is `UC<NNN>…IT` and still counts.
 
 > **This replaces the older `<Entity><View>Test` / `<Journey>E2ETest` naming.**
 > When you install the sensors into a project that already uses it, rename the
-> existing classes — `/holon-vaadin-flow-ui-test` and `/playwright-e2e-test` emit the new
+> existing classes — `/holon-vaadin-flow-ui-test` and `/holon-vaadin-e2e-test` emit the new
 > names. A Playwright class still called `*Test` starts a browser inside the
 > unit-test phase; `TestLayerConventionsTest` (from `/architecture-rules`)
 > fails the build for it.
