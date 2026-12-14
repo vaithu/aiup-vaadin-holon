@@ -50,7 +50,7 @@ layer. Each entity produces **four artefacts and one test** in a single pass:
 
 1. **The entity** — annotated with `@Caption` (I18N) and Jakarta Validation constraints,
    extending the project's audit base class.
-2. **`<Entity>Model`** — a companion interface **in the same package** holding the
+2. **`<Entity>Model`** — a companion interface **in `<feature>.model`** holding the
    `BeanPropertySet<T>`, typed property constants, and named sub-sets for listing and form.
 3. **Resource bundles** — keys appended to `messages.properties` (captions) and
    `ValidationMessages.properties` (validation texts) under `src/main/resources/`.
@@ -67,7 +67,7 @@ Read these before generating; where they differ from this file, they win:
 | Read | Decides |
 |---|---|
 | `docs/entity_model.md` | the attributes, types, lengths, which entities are tenant or platform (`**Schema:**`) |
-| `docs/architecture/development.md` | package layout, naming, conventions, persistence notes |
+| `docs/architecture/stack.md` and the team's architecture documents | module layout, package layout, naming, conventions, persistence notes |
 | `rules/holon-stack.md` (this plugin) | allowed and banned imports, idioms, the holon-saas carve-out |
 | `src/main/resources/db/**` | the real table and column names, sequence `INCREMENT BY` |
 
@@ -103,11 +103,11 @@ com.<org>.<app>.shared/
 src/main/resources/
   messages.properties                 captions (Step 3)
   ValidationMessages.properties       validation texts (Step 3)
-src/test/java/<feature>/bean/ (same package as the bean)/
+src/test/java/com/<org>/<app>/<feature>/bean/        (same package as the bean)
   <Entity>MappingTest.java            mapping test (Step 6)
 ```
 
-There are **no** `model/`, `domain/` or other layer sub-packages. An entity used by two or
+There are exactly four role sub-packages below a feature (`bean`, `model`, `service`, `views`) and no top-level `domain/` or other layer packages. An entity used by two or
 more features and owned by neither goes in `shared`; keep `shared` small.
 
 ## Step 0 — JPA anti-pattern guardrail (blocking)
@@ -193,7 +193,7 @@ public class Country extends AuditedEntity {
 
 ## Step 2 — The `*Model` interface
 
-**Path:** the entity's own package.
+**Path:** `<feature>.model`, next to the entity's `<feature>.bean`.
 
 ```java
 @SuppressWarnings("rawtypes")
