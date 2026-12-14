@@ -60,7 +60,7 @@ const sections = model.split(/^### /m).slice(1).map(c => {
   const name = L[0].trim();
   const desc = L.slice(1).find(l => l.trim() && !l.startsWith("|") && !l.startsWith("**")) || "";
   const platform = /^\*\*Schema:\*\* platform/m.test(c);
-  const first = L.findIndex(l => l.startsWith("| Attribute |"));
+  const first = L.findIndex(l => /^\|\s*Attribute\s*\|/.test(l));
   const rows = [];
   if (first >= 0) for (let i = first + 2; i < L.length && L[i].startsWith("|"); i++) rows.push(L[i].split("|").slice(1, -1).map(x => x.trim()));
   return { name, desc, platform, rows };
@@ -122,6 +122,7 @@ function build(sec) {
   return { sec, t, sql, deps };
 }
 
+for (const s of sections) if (!external[s.name] && !s.rows.length) problem(`${s.name}: no attribute table found (the header row must start with "| Attribute |")`);
 const built = sections.filter(s => !external[s.name] && s.rows.length).map(build);
 const order = (group) => {
   const out = [], done = new Set();
