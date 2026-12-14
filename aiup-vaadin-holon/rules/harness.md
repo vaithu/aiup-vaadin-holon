@@ -130,14 +130,14 @@ Implementing UC-004 goes through every layer:
    measured against that.
 2. **Guides.** `CLAUDE.md` sends the agent to `UC-004-*.md`, from its `BR-NNN`
    to the shared `GR-NNN`, and to the Development View before it touches
-   `src/main/java/`. `/implement` turns them into a view, a form and a service.
+   `src/main/java/`. `/use-case-implement` turns them into a view, a form and a service.
 3. **Sensors.** `mvn -q test -Dgroups=sensor`. A view annotated
    `@Transactional` fails `ArchitectureTest` by name. A test annotated with a
    flow the specification calls something else fails
    `UseCaseTraceabilityTest` by name. The agent fixes the code, not the check.
 4. **Guard on stopping.** Ending the turn without that run, or editing a file
    after it, is refused by `require-sensors.sh`, which names the command.
-5. **Guard on status.** To mark UC-004 `Done`, `/coverage-check UC-004` runs
+5. **Guard on status.** To mark UC-004 `Done`, `/use-case-coverage UC-004` runs
    first; its agent leaves a marker when it finishes. Without the marker the
    edit is refused, and a status changed some other way is reported afterwards.
 6. **Backstop.** On push, CI runs the full build and the quality gate.
@@ -146,7 +146,7 @@ Implementing UC-004 goes through every layer:
 
 - **It does not judge quality.** The sensors check that code follows the
   conventions and that a test exists for every flow. They cannot check that a
-  test asserts the right thing — that is `/coverage-check` and code review.
+  test asserts the right thing — that is `/use-case-coverage` and code review.
 - **Hooks are local.** See above. Keep them minimal.
 - **There is one deliberate escape.** After one blocked `Stop`, the second is
   let through, so a session without a working build cannot loop forever. A turn

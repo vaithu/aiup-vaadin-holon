@@ -1,7 +1,7 @@
 # Quality Gate Guardrail
 
-A **SonarQube-equivalent quality gate** that every test skill (`/datastore-test`,
-`/holon-vaadin-test`, `/playwright-test`) must ensure is present **before it starts
+A **SonarQube-equivalent quality gate** that every test skill (`/holon-persistence-test`,
+`/holon-vaadin-ui-test`, `/holon-e2e-test`) must ensure is present **before it starts
 generating or running tests**. It replicates SonarQube's value using only
 free/open-source tooling — **no SonarQube or SonarCloud account, server, or license
 is required.**

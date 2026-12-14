@@ -21,7 +21,7 @@ description: >
 | `docs/use_cases/UC-XXX-*.md` | `/use-case-spec` |
 | `docs/test_cases/TC-XXX-*.md` (only if journey tests exist) | `/test-case` |
 | `docs/business_rules.md` (only if shared rules exist) | `/business-rules` |
-| A Maven project with a test tree | `/implement` |
+| A Maven project with a test tree | `/use-case-implement` |
 
 If `docs/use_cases/` holds no specification, **stop** and tell the user:
 > "There is nothing to trace yet. Run `/use-case-spec` first, then re-run `/traceability-sensors`."
@@ -47,7 +47,7 @@ These sensors close the loop **in both directions**:
 That asymmetry is the design. This process specifies before it builds, so an
 unimplemented use case is a normal intermediate state, not a violation. **The
 `Status:` line is what switches the coverage half on** — which is precisely why
-it must not be set by hand without evidence (see `/coverage-check` and
+it must not be set by hand without evidence (see `/use-case-coverage` and
 `/session-guards`).
 
 ## The three sensors
@@ -107,7 +107,7 @@ browser is `UC<NNN>…IT` and still counts.
 
 > **This replaces the older `<Entity><View>Test` / `<Journey>E2ETest` naming.**
 > When you install the sensors into a project that already uses it, rename the
-> existing classes — `/holon-vaadin-test` and `/playwright-test` emit the new
+> existing classes — `/holon-vaadin-ui-test` and `/holon-e2e-test` emit the new
 > names. A Playwright class still called `*Test` starts a browser inside the
 > unit-test phase; `TestLayerConventionsTest` (from `/architecture-rules`)
 > fails the build for it.

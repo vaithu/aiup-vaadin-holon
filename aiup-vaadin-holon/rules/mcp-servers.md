@@ -21,9 +21,9 @@ The `aiup-vaadin-holon` plugin configures the following MCP servers in
 
 ## Usage in skills
 
-- **`/implement`**: consult `Vaadin` MCP to verify that a requested UI component exists in Vaadin 25 before using it as a fallback; consult `JavaDocs` MCP for Holon Platform API signatures.
-- **`/holon-vaadin-test`**: consult `Vaadin` MCP for Vaadin Browserless (`vaadin-testbench-unit-junit5`) test APIs.
-- **`/playwright-test`**: the `playwright` stdio server provides browser automation for E2E test generation.
+- **`/use-case-implement`**: consult `Vaadin` MCP to verify that a requested UI component exists in Vaadin 25 before using it as a fallback; consult `JavaDocs` MCP for Holon Platform API signatures.
+- **`/holon-vaadin-ui-test`**: consult `Vaadin` MCP for Vaadin Browserless (`vaadin-testbench-unit-junit5`) test APIs.
+- **`/holon-e2e-test`**: the `playwright` stdio server provides browser automation for E2E test generation.
 - **Any skill**: use `context7` to retrieve the latest documentation for any library (Holon, Spring Boot, Flyway, Testcontainers).
 
 ## How to add or override an MCP server

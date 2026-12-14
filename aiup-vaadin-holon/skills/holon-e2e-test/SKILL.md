@@ -1,5 +1,5 @@
 ---
-name: playwright-test
+name: holon-e2e-test
 description: >
   Creates Playwright browser-based end-to-end tests for Holon Vaadin Flow views.
   Tests run against a running application at http://localhost:8080. Covers the
@@ -10,6 +10,7 @@ description: >
   "test the full stack in a browser", "add screenshot tests", "add visual
   regression", or mentions end-to-end testing, browser tests, Playwright for
   Vaadin, toHaveScreenshot, or E2E tests for UC-XXX.
+  Normally run by /use-case-test as the last layer and by /test-case-implement for TC-XXX; it can also be run directly.
 ---
 
 # Playwright E2E Tests
@@ -22,12 +23,12 @@ Before writing any tests, verify that the following artifacts exist:
 |---|---|
 | `docs/use_cases/UC-XXX-*.md` (the use case being tested) | `/use-case-spec` |
 | `docs/test_cases/TC-XXX-*.md` (the test case journey document, if testing a TC) | `/test-case` |
-| Vaadin view class for the use case (e.g. `src/main/java/**/*View.java`) | `/implement` |
+| Vaadin view class for the use case (e.g. `src/main/java/**/*View.java`) | `/use-case-implement` |
 
 If any artifact is missing, **stop** and tell the user which skill to run first:
 > "`docs/use_cases/UC-XXX-*.md` not found — run `/use-case-spec UC-XXX` first."  
 > "`docs/test_cases/TC-XXX-*.md` not found — run `/test-case UC-XXX …` first." (if testing a TC journey)  
-> "No Vaadin view implementation found — run `/implement UC-XXX` first, then re-run `/playwright-test`."
+> "No Vaadin view implementation found — run `/use-case-implement UC-XXX` first, then re-run `/holon-e2e-test`."
 
 Do not attempt to generate Playwright tests against unimplemented views.
 
@@ -62,7 +63,7 @@ reports the difference in both directions, so an extra id is as much a failure
 as a missing one.
 
 A test case whose `**Status:**` is `Automated` must have a `*IT` covering its
-whole Flow table. Set that status after the test exists — see `/coverage-check`.
+whole Flow table. Set that status after the test exists — see `/use-case-coverage`.
 
 ## Quality Gate Guardrail
 

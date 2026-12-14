@@ -426,7 +426,7 @@ helper.withTransaction(tx -> {
 - `BooleanProperty` has `eq(true)`, not `isTrue()`.
 - A `DateTime` attribute is an `Instant` in the bean and `TIMESTAMP WITH TIME ZONE` in the migration (`JPA-008`).
 
-See [`skills/implement/references/datastore-patterns.md`](../skills/implement/references/datastore-patterns.md)
+See [`skills/holon-persistence/references/datastore-patterns.md`](../skills/holon-persistence/references/datastore-patterns.md)
 for the full method reference including pagination, bulk operations, and the typed Model
 interface pattern.
 
@@ -495,7 +495,7 @@ Input<String> nameInput = Components.input.string()
 - **Always use** `Localizable.of(fallback, key)` inside component builders and
   `LocalizationContext.require().getMessage(key, fallback)` outside builders (e.g. in
   notification text, dialog text). Never embed raw English literals in user-facing strings.
-- See [`../skills/implement/references/component-dictionary.md`](../skills/implement/references/component-dictionary.md)
+- See [`../skills/holon-vaadin-ui/references/component-dictionary.md`](../skills/holon-vaadin-ui/references/component-dictionary.md)
   for the full key naming convention and per-component I18N examples.
 
 ### Accessibility (A11Y — WCAG 2.1 AA)
@@ -511,7 +511,7 @@ The stack targets **WCAG 2.1 AA**. Skills MUST satisfy the following for every s
 - `SideNav` has `aria-label` set to the translated navigation landmark name.
 - Error feedback uses `NotificationBuilder.create().error().build().open()` (sets `role="alert"`) or `ConfirmDialog` with a descriptive header.
 - No CSS suppresses `:focus-visible` outline styles; no `tabindex` value > 0.
-- See [`../skills/implement/references/component-dictionary.md`](../skills/implement/references/component-dictionary.md)
+- See [`../skills/holon-vaadin-ui/references/component-dictionary.md`](../skills/holon-vaadin-ui/references/component-dictionary.md)
   for the per-component A11Y checklist.
 
 ### Security (Holon Auth)

@@ -21,12 +21,12 @@ Before writing any code, verify that these artifacts exist:
 |---|---|
 | `docs/use_cases/UC-XXX-*.md` (the use case the assistant supports) | `/use-case-spec` |
 | `docs/entity_model.md` | `/entity-model` |
-| An implemented service + bean/model for the use case (a `*Service` using `BeanDatastoreHelper<T>`) | `/implement UC-XXX` |
+| An implemented service + bean/model for the use case (a `*Service` using `BeanDatastoreHelper<T>`) | `/use-case-implement UC-XXX` |
 
 If any file is missing, **stop** and tell the user which skill to run first:
 > "`docs/use_cases/UC-XXX-*.md` not found — run `/use-case-spec UC-XXX` first." (if the use case spec is missing)  
 > "`docs/entity_model.md` not found — run `/entity-model` first." (if the entity model is missing)  
-> "No implemented `*Service` for UC-XXX found — run `/implement UC-XXX` first." (if the use case has not been implemented)
+> "No implemented `*Service` for UC-XXX found — run `/use-case-implement UC-XXX` first." (if the use case has not been implemented)
 
 Do not attempt to infer or recreate the missing artifact.
 
@@ -107,7 +107,7 @@ and `playwright-test` skills for that.
 ## Workflow
 
 1. Read the use case specification from `docs/use_cases/UC-XXX-*.md` and the entity model.
-2. Identify the existing `*Service` / `*Model` / bean for the use case (from `/implement`).
+2. Identify the existing `*Service` / `*Model` / bean for the use case (from `/use-case-implement`).
 3. Read [`references/orchestrator-setup.md`](references/orchestrator-setup.md) — chat view +
    `AIOrchestrator` builder wiring, `@Push`, feature flag.
 4. Read [`references/llm-provider-config.md`](references/llm-provider-config.md) — `SpringAILLMProvider`

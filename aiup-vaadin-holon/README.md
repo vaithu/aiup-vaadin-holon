@@ -18,17 +18,17 @@ first.
                                                                          │
                                                               ┌──────────┘
                                                               │
-                                                    /flyway-migration          (reads entity_model.md)
+                                                    /flyway-schema          (reads entity_model.md)
                                                               │
-                                                    /implement UC-XXX          (reads use case spec + entity model + V*.sql)
+                                                    /use-case-implement UC-XXX          (reads use case spec + entity model + V*.sql)
                                                               │
                                               ┌───────────────┼───────────────┐
                                               │               │               │
-                                  /datastore-test UC-XXX     │    /holon-vaadin-test UC-XXX
+                                  /holon-persistence-test UC-XXX     │    /holon-vaadin-ui-test UC-XXX
                                                              │
                                               /test-case UC-XXX …
                                                              │
-                                              /playwright-test TC-XXX
+                                              /holon-e2e-test TC-XXX
 ```
 
 | # | Skill | Key prerequisite |
@@ -37,10 +37,10 @@ first.
 | 2 | `/entity-model` | `docs/requirements.md` |
 | 3 | `/use-case-diagram` | `docs/requirements.md` |
 | 4 | `/use-case-spec UC-XXX` | `docs/requirements.md` + `docs/use_cases.puml` |
-| 5 | `/flyway-migration` | `docs/entity_model.md` |
-| 6 | `/implement UC-XXX` | use case spec + entity model + Flyway migrations |
+| 5 | `/flyway-schema` | `docs/entity_model.md` |
+| 6 | `/use-case-implement UC-XXX` | use case spec + entity model + Flyway migrations |
 | 7 | `/test-case UC-XXX …` | `docs/use_cases/UC-XXX-*.md` |
-| 8 | `/datastore-test`, `/holon-vaadin-test`, `/playwright-test` | implemented service/view + Flyway migrations |
+| 8 | `/holon-persistence-test`, `/holon-vaadin-ui-test`, `/holon-e2e-test` | implemented service/view + Flyway migrations |
 
 > **Why schema-first?** `@DataPath` field names on JavaBeans must match the exact column names
 > produced by the Flyway migrations. Migrations are generated from the entity model *before*
@@ -55,16 +55,16 @@ first.
 
 | Skill | Slash command | Reads | Writes |
 |-------|--------------|-------|--------|
-| Flyway Migration | `/flyway-migration` | `docs/entity_model.md` | `src/main/resources/db/migration/V*.sql` |
-| Implement | `/implement UC-XXX` | use case spec + entity model | JavaBean, BeanPropertySet, Datastore service, Holon Vaadin view, Holon Auth guards |
-| Implement from HTML | `/implement-from-html <file>` | HTML mockup | same outputs as `/implement` (inferred) |
+| Flyway Migration | `/flyway-schema` | `docs/entity_model.md` | `src/main/resources/db/migration/V*.sql` |
+| Implement | `/use-case-implement UC-XXX` | use case spec + entity model | JavaBean, BeanPropertySet, Datastore service, Holon Vaadin view, Holon Auth guards |
+| Implement from HTML | `/implement-from-html <file>` | HTML mockup | same outputs as `/use-case-implement` (inferred) |
 | Specify from HTML | `/specify-from-html <file>` | HTML mockup | `docs/vision.md` (only when needed), requirements, entity model, use case diagram + specs, shared business rules, open questions, `db/migration/V*.sql` — no code, no tests |
-| Datastore Test | `/datastore-test UC-XXX` | use case spec | JUnit 5 + Testcontainers integration tests |
-| Holon Vaadin Test | `/holon-vaadin-test UC-XXX` | use case spec | Vaadin Browserless server-side tests |
-| Playwright Test | `/playwright-test UC-XXX` | use case spec | Browser E2E tests |
+| Datastore Test | `/holon-persistence-test UC-XXX` | use case spec | JUnit 5 + Testcontainers integration tests |
+| Holon Vaadin Test | `/holon-vaadin-ui-test UC-XXX` | use case spec | Vaadin Browserless server-side tests |
+| Playwright Test | `/holon-e2e-test UC-XXX` | use case spec | Browser E2E tests |
 | Traceability Sensors | `/traceability-sensors` | `docs/use_cases/`, `docs/test_cases/`, `docs/business_rules.md` | `@UseCase` / `@TestCase` annotations + three JUnit sensors that read `docs/` from disk |
 | Architecture Rules | `/architecture-rules` | `rules/holon-stack.md` | `ArchitectureTest` (ArchUnit) + test-layer and source-level convention sensors, plus `@Fallback` |
-| Coverage Check | `/coverage-check UC-XXX` | use case spec + its tests | An audit verdict per flow — run before raising `Status:` to `Done` |
+| Coverage Check | `/use-case-coverage UC-XXX` | use case spec + its tests | An audit verdict per flow — run before raising `Status:` to `Done` |
 | Session Guards | `/session-guards` | the installed sensor classes | `.claude/hooks/` + `.claude/settings.json` (needs Git Bash + `jq`) |
 
 ---

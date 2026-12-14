@@ -1,13 +1,41 @@
 ---
-name: implement
+name: holon-vaadin-ui
 description: >
-  Implements a use case using Holon Platform + Vaadin Flow: creates a plain JavaBean
-  domain model, BeanPropertySet, Holon Datastore-backed service, Holon Vaadin Flow view
-  with ListingBundle / EntityFormPanel, and Holon Auth security guards. Use when the user
-  asks to "implement UC-XXX", "build the UI for", "create a Vaadin view", "implement
-  this use case", or mentions Holon implementation, Datastore query, EntityFormPanel,
-  ListingBundle, PropertyForm, PropertyListing, or Java web app backed by Holon.
+  Implements the UI layer of a use case (UC-XXX) with Holon Platform + Vaadin Flow: Holon Vaadin Flow views with
+  ListingBundle / EntityFormPanel, Holon Auth guards (@Authenticate, @RolesAllowed), navigation, I18N/A11Y, app
+  shell, demo data and visual verification, calling the Holon `<Entity>Service` built by /holon-persistence. Use
+  when the user asks to "build the UI for UC-001", "create a Vaadin view", "implement the Holon view", or
+  mentions EntityFormPanel, ListingBundle, PropertyForm, PropertyListing, or Holon Auth. Normally run by
+  /use-case-implement after /holon-persistence; it can also be run directly (it then builds missing domain classes
+  by running /holon-persistence first).
 ---
+
+# Holon Vaadin UI
+
+## Layer contract
+
+- **Consumes** the Handover of `/holon-persistence` (entities, Models, service methods). Without one, read the
+  existing `*Service` classes; if none exist, run `/holon-persistence UC-XXX` first. Steps 17–18 of the Workflow
+  below (domain, model, service) belong to that skill — skip them here when it already ran.
+- **Produces** the `@Route` views, forms, dialogs, app shell, error views, demo seed and the menu entry.
+- **Never touches** migrations, services or persistence code (report a missing method as a gap of
+  `/holon-persistence`), tests, or `docs/` other than this skill's rows of the Markers table in
+  `docs/architecture/stack.md` and new sections of `docs/open_questions.md`.
+- **Run from `/use-case-implement`**: inherit its inputs, status check, gap answers and reconcile rules.
+
+### Markers
+
+| Layer | Skill | Kind | Marker to grep for |
+|---|---|---|---|
+| UI | holon-vaadin-ui | Code | `UC-XXX` in the view's class Javadoc (`/** UC-XXX <Use Case Name>. */`) |
+| UI | holon-vaadin-ui | Code | `// UC-XXX BR-YYY:` directly above the guard or validator that enforces the rule |
+| UI | holon-vaadin-ui | Name | `@Route` view class `<Name>View` named after the use case |
+
+### Handover
+
+End the report with: views and routes created, roles guarding each, gaps recorded in `docs/open_questions.md`,
+and visual-verification screenshots. Next: `/use-case-test UC-XXX` (→ `/holon-persistence-test`,
+`/holon-vaadin-ui-test`, `/holon-e2e-test`).
 
 # Implement Use Case
 
@@ -19,12 +47,12 @@ Before writing any code, verify that all three artifacts exist:
 |---|---|
 | `docs/use_cases/UC-XXX-*.md` (the use case being implemented) | `/use-case-spec` |
 | `docs/entity_model.md` | `/entity-model` |
-| `src/main/resources/db/migration/V*.sql` (at least one Flyway script) | `/flyway-migration` |
+| `src/main/resources/db/migration/V*.sql` (at least one Flyway script) | `/flyway-schema` |
 
 If any file is missing, **stop** and tell the user which skill to run first:
 > "`docs/use_cases/UC-XXX-*.md` not found — run `/use-case-spec UC-XXX` first." (if use case spec is missing)  
 > "`docs/entity_model.md` not found — run `/entity-model` first." (if entity model is missing)  
-> "No Flyway migration scripts found — run `/flyway-migration` first." (if no SQL migrations exist)
+> "No Flyway migration scripts found — run `/flyway-schema` first." (if no SQL migrations exist)
 
 Do not attempt to infer or recreate the missing artifact.
 
@@ -113,8 +141,8 @@ and `playwright-test` skills for that.
 
 1. Read the use case specification from `docs/use_cases/UC-XXX-*.md`
 2. Read the entity model from `docs/entity_model.md`
-3. Read [`references/bean-model.md`](references/bean-model.md) — JavaBean conventions
-4. Read [`references/datastore-patterns.md`](references/datastore-patterns.md) — Datastore query/save/delete
+3. Read [`references/bean-model.md`](../holon-persistence/references/bean-model.md) — JavaBean conventions
+4. Read [`references/datastore-patterns.md`](../holon-persistence/references/datastore-patterns.md) — Datastore query/save/delete
 5. Read [`references/holon-vaadin-ui.md`](references/holon-vaadin-ui.md) — UI component patterns
 6. Read [`references/component-dictionary.md`](references/component-dictionary.md) — Holon ↔ Vaadin component map with I18N keys and A11Y rules
 7. Read [`references/configurator-api.md`](references/configurator-api.md) — fluent builder/configurator methods every Holon builder already inherits (size, style, visibility, label, tooltip, ARIA, icon, click/focus/key listeners, read-only/required, etc.)
@@ -122,14 +150,14 @@ and `playwright-test` skills for that.
 9. Read [`references/context-wiring.md`](references/context-wiring.md) — Holon Context wiring
 10. Read [`references/navigation.md`](references/navigation.md) — `Navigator.get()`, `@QueryParameter`, `@OnShow`, URL sync
 11. Read [`references/error-handling.md`](references/error-handling.md) — validation errors, optimistic-lock conflicts, global error views
-12. Read [`references/audit-wiring.md`](references/audit-wiring.md) — populating audit fields in the service layer
+12. Read [`references/audit-wiring.md`](../holon-persistence/references/audit-wiring.md) — populating audit fields in the service layer
 13. Read [`references/app-configuration.md`](references/app-configuration.md) — `application.yml`, BOM imports, JVM flags
 14. Read [`references/architecture.md`](references/architecture.md) — package-by-feature layout, co-location rules, identity vs domain separation, when to add a service layer
 15. Read [`references/app-shell-defaults.md`](references/app-shell-defaults.md) — mandatory AppBar elements (search, notifications, user/sign-out menu, language switcher) and the two-locale i18n bundle + `LocalizationContext` wiring
 16. Check existing code for patterns and conventions
 16. **Feature package**: determine the feature name from the use case (e.g. `customer`, `invoice`). All classes produced in steps below go in `com.example.<app>.<feature>` — bean, model, service, and view in the **same** package. Genuinely cross-cutting classes (application shell, auth config, `AuditUtil`, `AuditedBean`) go in `com.example.<app>.shared`. **Never create `domain/`, `service/`, or `ui/` layer packages** — they break co-location and make the feature-package rule unenforceable.
-17. **Domain + Model**: create or update JavaBean(s) with `@DataPath` / `@Identifier`, `@Caption(value, messageCode)` on **every** user-visible field, and all Jakarta Bean Validation constraints (`@NotNull`, `@NotBlank`, `@Size`, `@Min`, `@Max`, `@Email`, etc.) on mandatory/constrained fields; add the five **audit & version fields** (`createdBy`, `createdDate`, `lastModifiedBy`, `lastModifiedDate`, `version`) as documented in [`references/bean-model.md`](references/bean-model.md) §"Audit & Version fields" — these are **mandatory** on every domain bean; the bean must implement `AuditedBean` (see [`references/audit-wiring.md`](references/audit-wiring.md)); create a companion `<Entity>Model` interface with `BeanPropertySet` and typed `PathProperty` constants for every bean field (exclude audit fields from `LISTING_SUBSET` and `FORM_SUBSET`). **Infer lookup entities**: if the use case or entity model contains any dropdown / combobox or categorical field (status, type, tier, category, industry, country, department, etc.), **always** create a dedicated lookup JavaBean + Model + Service + Flyway migration for each — there are no Java enum types for domain values; link the parent entity via a `Long` foreign-key `id` field. Every lookup service must expose a `findOrCreate(String label)` method (see `references/datastore-patterns.md`) so users can freely type new values.
-18. **Service**: implement service class using `BeanDatastoreHelper<T>` in the same feature package; call `AuditUtil.stampCreate(bean)` before INSERT and `AuditUtil.stampUpdate(bean)` before UPDATE (see [`references/audit-wiring.md`](references/audit-wiring.md)); use `BeanDatastoreHelper` methods for all queries; fall back to raw `BeanDatastore` only when `BeanDatastoreHelper` has no equivalent method (inject `Datastore` via constructor; a `@Service` with constructor injection is allowed when Spring lifecycle is required)
+17. **Domain + Model**: create or update JavaBean(s) with `@DataPath` / `@Identifier`, `@Caption(value, messageCode)` on **every** user-visible field, and all Jakarta Bean Validation constraints (`@NotNull`, `@NotBlank`, `@Size`, `@Min`, `@Max`, `@Email`, etc.) on mandatory/constrained fields; add the five **audit & version fields** (`createdBy`, `createdDate`, `lastModifiedBy`, `lastModifiedDate`, `version`) as documented in [`references/bean-model.md`](../holon-persistence/references/bean-model.md) §"Audit & Version fields" — these are **mandatory** on every domain bean; the bean must implement `AuditedBean` (see [`references/audit-wiring.md`](../holon-persistence/references/audit-wiring.md)); create a companion `<Entity>Model` interface with `BeanPropertySet` and typed `PathProperty` constants for every bean field (exclude audit fields from `LISTING_SUBSET` and `FORM_SUBSET`). **Infer lookup entities**: if the use case or entity model contains any dropdown / combobox or categorical field (status, type, tier, category, industry, country, department, etc.), **always** create a dedicated lookup JavaBean + Model + Service + Flyway migration for each — there are no Java enum types for domain values; link the parent entity via a `Long` foreign-key `id` field. Every lookup service must expose a `findOrCreate(String label)` method (see `references/datastore-patterns.md`) so users can freely type new values.
+18. **Service**: implement service class using `BeanDatastoreHelper<T>` in the same feature package; call `AuditUtil.stampCreate(bean)` before INSERT and `AuditUtil.stampUpdate(bean)` before UPDATE (see [`references/audit-wiring.md`](../holon-persistence/references/audit-wiring.md)); use `BeanDatastoreHelper` methods for all queries; fall back to raw `BeanDatastore` only when `BeanDatastoreHelper` has no equivalent method (inject `Datastore` via constructor; a `@Service` with constructor injection is allowed when Spring lifecycle is required)
 19. **View**: implement Holon Vaadin Flow view in the same feature package (`@Route(layout = MainLayout.class)`, `Components.listing(T.class)` for grids / `EntityFormPanel.bean(T.class)` for forms — **never** assemble `FormLayout` + individual `Input` fields; bind each lookup-entity field as a **creatable combobox**: `Input.singleSelect(Long.class).items(svc.findAll(), ...).allowCustomValues(true).onCustomValueSet(v -> { Long id = svc.findOrCreate(v); ... })` — see `references/component-dictionary.md` §5 and `references/holon-vaadin-ui.md` "Lookup-entity combobox"; all validation comes from bean annotations + `.autoRequiredIndicators(true)`, semantic button variants (`.primary()`, `.error()`, etc.) on all buttons, Holon Auth guards); use `Navigator.get().navigateTo(...)` for all programmatic navigation — see [`references/navigation.md`](references/navigation.md); catch `ValidationException` and `DataAccessException` in save callbacks — see [`references/error-handling.md`](references/error-handling.md); **for reactive UI-local state** (loading flag, form mode toggle, selected-row state shared between panels) use `ValueSignal<T>` + `Signal.effect(component, …)`; **for real-time cross-session state** (live counters, shared values, live feeds) use `SharedNumberSignal` / `SharedValueSignal<T>` / `SharedListSignal<T>` declared as `@Bean` and injected via constructor — see [`references/holon-vaadin-ui.md`](references/holon-vaadin-ui.md) §"Vaadin Signals"
 20. **App shell defaults**: ensure the app shell has a working global search field, notifications bell, user avatar with a working Sign out action, and a language switcher (English + at least one additional locale), plus the matching `messages_<lang>.properties` bundle and `LocalizationContext`/`I18NProvider` wiring — see [`references/app-shell-defaults.md`](references/app-shell-defaults.md); this is required even on the first use case implemented in a new app, since it defines the app-wide shell
 21. **Error views**: ensure `NotFoundView`, `InternalErrorView`, and `AccessDeniedView` exist in `shared` (see [`references/error-handling.md`](references/error-handling.md))
@@ -142,8 +170,8 @@ and `playwright-test` skills for that.
 
 ## Resources
 
-- [`references/bean-model.md`](references/bean-model.md) — `@DataPath`, `@Identifier`, `BeanPropertySet`
-- [`references/datastore-patterns.md`](references/datastore-patterns.md) — query, save, delete idioms
+- [`references/bean-model.md`](../holon-persistence/references/bean-model.md) — `@DataPath`, `@Identifier`, `BeanPropertySet`
+- [`references/datastore-patterns.md`](../holon-persistence/references/datastore-patterns.md) — query, save, delete idioms
 - [`references/holon-vaadin-ui.md`](references/holon-vaadin-ui.md) — `Components.input.*`, `ListingBundle`, `EntityFormPanel`, responsive layout (`AppLayout`, `FormLayout`), button variants, theme CSS, **Vaadin Signals (reactive state)** — `ValueSignal`, `SharedValueSignal`, `SharedNumberSignal`, `SharedListSignal`, `Signal.effect()`
 - [`references/component-dictionary.md`](references/component-dictionary.md) — authoritative Holon component dictionary with correct class names, package paths, real API snippets, I18N conventions, and A11Y rules — **read this before emitting any component**
 - [`references/configurator-api.md`](references/configurator-api.md) — the fluent configurator mix-ins (`ComponentConfigurator`, `HasSizeConfigurator`, `HasStyleConfigurator`, `HasLabelConfigurator`, `HasTooltipConfigurator`, `HasAriaLabelConfigurator`, `ClickNotifierConfigurator`, `InputConfigurator`, …) that every Holon builder already inherits — use these fluent methods instead of raw Vaadin `getElement()` / `setWidth` / `addClassName` calls
@@ -151,7 +179,7 @@ and `playwright-test` skills for that.
 - [`references/context-wiring.md`](references/context-wiring.md) — `Context.get()`, Holon Spring Boot auto-config, fallback policy
 - [`references/navigation.md`](references/navigation.md) — `Navigator.get()`, `@QueryParameter`, `@OnShow`, URL sync, lifecycle
 - [`references/error-handling.md`](references/error-handling.md) — `ValidationException`, `DataAccessException`, optimistic-lock, global error views
-- [`references/audit-wiring.md`](references/audit-wiring.md) — `AuditUtil`, `AuditedBean`, populating audit fields in the service layer
+- [`references/audit-wiring.md`](../holon-persistence/references/audit-wiring.md) — `AuditUtil`, `AuditedBean`, populating audit fields in the service layer
 - [`references/app-configuration.md`](references/app-configuration.md) — `application.yml`, BOM imports, JVM timezone flag, Holon autoconfiguration notes
 - [`references/architecture.md`](references/architecture.md) — package-by-feature layout, co-location rules, identity vs domain separation, when to introduce a service layer, ArchUnit enforcement
 - [`../../rules/jpa-anti-patterns.md`](../../rules/jpa-anti-patterns.md) — JPA/Hibernate anti-pattern catalog + the blocking guardrail protocol to run whenever JPA code is emitted

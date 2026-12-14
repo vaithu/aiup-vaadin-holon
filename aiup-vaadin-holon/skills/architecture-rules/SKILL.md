@@ -17,7 +17,7 @@ description: >
 
 | Required artifact | Created by |
 |---|---|
-| Production code under `src/main/java/` | `/implement` |
+| Production code under `src/main/java/` | `/use-case-implement` |
 | A test tree and ArchUnit on the test classpath | `/traceability-sensors` (same dependency) |
 
 If `src/main/java/` holds no class, **stop**: there is nothing to constrain yet.

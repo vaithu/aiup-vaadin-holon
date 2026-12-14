@@ -19,7 +19,7 @@ Before starting, verify that `docs/entity_model.md` exists in the project.
 | `docs/entity_model.md` | `/entity-model` |
 
 If it is missing, **stop** and tell the user:
-> "`docs/entity_model.md` not found. Run `/entity-model` first, then re-run `/flyway-migration`."
+> "`docs/entity_model.md` not found. Run `/entity-model` first, then re-run `/flyway-schema`."
 
 Do not attempt to infer or recreate the entity model.
 
@@ -28,7 +28,7 @@ Do not attempt to infer or recreate the entity model.
 Create Flyway database migration scripts based on `docs/entity_model.md`.
 Column names are `snake_case` derived from JavaBean field names (e.g. field `totalAmount`
 → column `total_amount`, matching the `@DataPath` convention documented in
-[`../implement/references/bean-model.md`](../implement/references/bean-model.md)).
+[`../holon-persistence/references/bean-model.md`](../holon-persistence/references/bean-model.md)).
 
 **Primary key strategy — pick the first option supported by the target database:**
 
@@ -66,7 +66,7 @@ Do not hand-write 100 tables. Run the generator, which reads `docs/entity_model.
 file per table in dependency order:
 
 ```
-node <plugin>/skills/flyway-migration/references/generate-migrations.js \
+node <plugin>/skills/flyway-schema/references/generate-migrations.js \
      --model docs/entity_model.md --out src/main/resources/db [--unique unique.json] [--dry-run]
 ```
 

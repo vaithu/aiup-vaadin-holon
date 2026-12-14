@@ -50,7 +50,7 @@ For a book-library application that means:
 - **Replaceability.** A feature can be deleted, rewritten, or extracted with no ripple
   effects, because nothing outside its package depends on its internals.
 - **Pairs naturally with AIUP.** Each use case spec maps to one feature package. The
-  `/implement` skill drops the bean, model interface, service, and view into
+  `/use-case-implement` skill drops the bean, model interface, service, and view into
   `<feature>` with no further routing decisions.
 
 ---

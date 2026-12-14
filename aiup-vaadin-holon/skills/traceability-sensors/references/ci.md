@@ -115,7 +115,7 @@ Four things in there are deliberate:
 - **`if: always()` on both report steps.** The run you most need the artifacts
   from is the one that failed.
 - **`e2e-snapshots-actual/`** is uploaded so a visual-regression failure can be
-  inspected without reproducing it locally. See `/playwright-test`.
+  inspected without reproducing it locally. See `/holon-e2e-test`.
 - **`concurrency` with `cancel-in-progress`.** Playwright and Testcontainers
   runs are long; without this a busy branch queues them.
 
@@ -196,7 +196,7 @@ gets disabled rather than fixed.
   agree; a job that silently rewrites one of them turns a real failure into a
   green run and destroys the signal.
 - **Do not let CI write a `Status:` line.** Raising a status is a claim about
-  coverage that only `/coverage-check` is allowed to support.
+  coverage that only `/use-case-coverage` is allowed to support.
 - **Do not skip the sensors on a documentation-only change.** A path filter that
   skips CI for `docs/**` is exactly backwards: a docs-only edit is the single
   most likely way to break traceability, because renaming a flow heading

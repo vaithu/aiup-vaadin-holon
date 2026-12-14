@@ -8,7 +8,7 @@ component-mapping defect — is the most common reason an implementation looks l
 resembles its mockup.
 
 This reference closes that gap with two mandatory, non-optional steps that run at the **end**
-of every `/implement`, `/implement-master-detail`, and `/implement-from-html` invocation:
+of every `/use-case-implement`, `/implement-master-detail`, and `/implement-from-html` invocation:
 
 1. **Seed realistic demo data** so the view is never empty when it's verified.
 2. **Take a screenshot of the running view and compare it region-by-region against the
@@ -77,7 +77,7 @@ Perform this immediately after Step A, before declaring the skill's work complet
 2. **Navigate to the implemented view(s)** and wait for data to finish loading (grid rows
    visible, hero strip populated, KPI numbers non-zero).
 3. **Take a full-page screenshot** of each implemented view. Use whichever tool is available
-   in your environment — a Playwright script (see `../../playwright-test/SKILL.md`), the
+   in your environment — a Playwright script (see `../../holon-e2e-test/SKILL.md`), the
    `open_browser_page` / `screenshot_page` browser tools if available, or the project's own
    dev server plus a manual screenshot tool.
 4. **Open the source mockup HTML file directly** (`file:///.../mockups/.../<view>.html`) and
@@ -97,7 +97,7 @@ Perform this immediately after Step A, before declaring the skill's work complet
    before considering the skill done.
 7. **Persist the live-view screenshot as a Playwright baseline** (optional but recommended) so
    future runs catch regressions automatically — see the "Visual regression" section of
-   `../../playwright-test/SKILL.md` (`assertThat(page).hasScreenshot(...)`,
+   `../../holon-e2e-test/SKILL.md` (`assertThat(page).hasScreenshot(...)`,
    `setMaxDiffPixelRatio(0.01)`, masked dynamic regions).
 
 ## Common root causes of an "empty-looking" implementation (checklist)

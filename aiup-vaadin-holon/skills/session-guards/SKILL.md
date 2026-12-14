@@ -18,7 +18,7 @@ description: >
 | Required artifact | Created by |
 |---|---|
 | The six sensor classes tagged `sensor` | `/traceability-sensors`, `/architecture-rules` |
-| The `uc-coverage` agent | ships with this plugin, driven by `/coverage-check` |
+| The `uc-coverage` agent | ships with this plugin, driven by `/use-case-coverage` |
 | `bash`, `git` and `jq` on `PATH` | see *Requirements* below |
 
 Install these **last**. A guard that demands a sensor run before the sensors
@@ -127,7 +127,7 @@ certification of coverage nobody checked.
 
 The guards enforce this sequence:
 
-1. `/coverage-check UC-007` — the read-only audit runs and finishes.
+1. `/use-case-coverage UC-007` — the read-only audit runs and finishes.
 2. `record-coverage-check.sh` notes the id on `SubagentStop`.
 3. The `Status:` edit is now allowed.
 4. `require-sensors.sh` holds the turn until the sensors run and the one that

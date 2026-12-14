@@ -84,7 +84,7 @@ find a gap and close it will close it in the cheapest way available.
 **1. Run the audit.**
 
 ```
-/coverage-check UC-007
+/use-case-coverage UC-007
 ```
 
 Launch the `uc-coverage` agent with the id. Do not pre-digest the
@@ -130,7 +130,7 @@ assertion gets earned.
 - Before confirming a use case for `Done` when `/acceptance-protocol` closes a
   round — a `Pass` acceptance row shows a tester saw the right screen, not
   that the test behind it asserts anything.
-- After a large `/implement` run, on each use case it touched.
+- After a large `/use-case-implement` run, on each use case it touched.
 - Periodically on use cases marked `Done` long ago. Coverage decays —
   a flow gets refactored away, a rule changes, and the status quietly becomes
   a lie. Nothing warns you about this except looking.

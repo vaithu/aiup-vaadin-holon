@@ -1,5 +1,5 @@
 ---
-name: datastore-test
+name: holon-persistence-test
 description: >
   Creates JUnit 5 integration tests for Holon Datastore-backed services using
   Testcontainers PostgreSQL and Flyway migrations. Use when the user asks to
@@ -7,6 +7,7 @@ description: >
   for the service layer", "write JUnit tests with Testcontainers", or mentions
   Holon Datastore testing, JUnit 5 integration tests, Testcontainers, or
   database integration tests for UC-XXX.
+  Normally run by /use-case-test as the Persistence test layer; it can also be run directly.
 ---
 
 # Datastore Test
@@ -18,12 +19,12 @@ Before writing any tests, verify that the implementation for the use case exists
 | Required artifact | Created by |
 |---|---|
 | `docs/use_cases/UC-XXX-*.md` (the use case being tested) | `/use-case-spec` |
-| Service class for the use case (e.g. `src/main/java/**/*Service.java`) | `/implement` |
-| `src/main/resources/db/migration/V*.sql` (Flyway migration scripts) | `/flyway-migration` |
+| Service class for the use case (e.g. `src/main/java/**/*Service.java`) | `/use-case-implement` |
+| `src/main/resources/db/migration/V*.sql` (Flyway migration scripts) | `/flyway-schema` |
 
 If any artifact is missing, **stop** and tell the user which skill to run first:
-> "No service implementation found — run `/implement UC-XXX` first, then re-run `/datastore-test`."  
-> "No Flyway migration scripts found — run `/flyway-migration` first." (if no SQL migrations exist)
+> "No service implementation found — run `/use-case-implement UC-XXX` first, then re-run `/holon-persistence-test`."  
+> "No Flyway migration scripts found — run `/flyway-schema` first." (if no SQL migrations exist)
 
 Do not attempt to generate tests against unimplemented services.
 

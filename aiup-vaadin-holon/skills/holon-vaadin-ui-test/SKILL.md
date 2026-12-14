@@ -1,5 +1,5 @@
 ---
-name: holon-vaadin-test
+name: holon-vaadin-ui-test
 description: >
   Creates server-side Vaadin Browserless unit tests using the browserless-test-spring
   module (SpringBrowserlessTest + @SpringBootTest) for Holon Vaadin Flow views
@@ -10,6 +10,7 @@ description: >
   "test the PropertyListing", "verify role-based visibility", or mentions Vaadin
   Browserless, SpringBrowserlessTest, browserless-test-spring, server-side UI tests
   for UC-XXX, or testing Holon Vaadin components without a browser.
+  Normally run by /use-case-test as the UI test layer; it can also be run directly.
 ---
 
 # Holon Vaadin Test (Browserless)
@@ -21,12 +22,12 @@ Before writing any tests, verify that the view implementation for the use case e
 | Required artifact | Created by |
 |---|---|
 | `docs/use_cases/UC-XXX-*.md` (the use case being tested) | `/use-case-spec` |
-| Vaadin view class for the use case (e.g. `src/main/java/**/*View.java`) | `/implement` |
-| `src/main/resources/db/migration/V*.sql` (Flyway migration scripts) | `/flyway-migration` |
+| Vaadin view class for the use case (e.g. `src/main/java/**/*View.java`) | `/use-case-implement` |
+| `src/main/resources/db/migration/V*.sql` (Flyway migration scripts) | `/flyway-schema` |
 
 If any artifact is missing, **stop** and tell the user which skill to run first:
-> "No Vaadin view implementation found — run `/implement UC-XXX` first, then re-run `/holon-vaadin-test`."  
-> "No Flyway migration scripts found — run `/flyway-migration` first." (if no SQL migrations exist)
+> "No Vaadin view implementation found — run `/use-case-implement UC-XXX` first, then re-run `/holon-vaadin-ui-test`."  
+> "No Flyway migration scripts found — run `/flyway-schema` first." (if no SQL migrations exist)
 
 Do not attempt to generate tests against unimplemented views.
 
@@ -66,7 +67,7 @@ than guessing.
 
 A use case whose `**Status:**` is `Done` or `Tested` must have a test for every
 flow it declares. That is why the status is set **after** the tests exist, not
-before — see `/coverage-check`.
+before — see `/use-case-coverage`.
 
 ## Quality Gate Guardrail
 

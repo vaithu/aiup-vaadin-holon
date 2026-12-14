@@ -1,15 +1,47 @@
 ---
-name: jpa-to-holon-domain
+name: holon-persistence
 description: >
-  Convert a JPA entity into a full Holon Platform domain layer in one step: annotates the
-  entity with Holon meta-annotations and Jakarta Validation constraints, creates the
-  BeanPropertySet companion model interface, generates I18N resource bundles, a Holon
-  BeanDatastoreHelper service, and a mapping test. Follows the project's own conventions
-  (package by feature, audit base class, no repository by default). Use when asked to "add
-  the domain layer", "create a service for an entity", "bridge JPA with Holon", "add
-  property set", or "prepare an entity for Holon Datastore / EntityFormPanel / ListingBundle".
-argument-hint: "[EntityName or package path]"
+  Implements the persistence (and service) layer of a use case (UC-XXX) with Holon Platform: the JPA entity
+  annotated with Holon meta-annotations and Jakarta Validation constraints, the BeanPropertySet companion
+  `<Entity>Model`, I18N resource bundles, a BeanDatastoreHelper-backed `<Entity>Service` and a mapping test, in
+  package-by-feature layout with the audit base class and no repository by default. Use when the user asks to
+  "implement the persistence layer of UC-001", "add the domain layer", "create a service for an entity", "bridge
+  JPA with Holon", "add property set", or mentions BeanPropertySet, BeanDatastoreHelper, or Holon Datastore.
+  Normally run by /use-case-implement as the Persistence layer; it can also be run directly.
+argument-hint: "[UC-XXX or EntityName or package path]"
 ---
+
+# Holon Persistence (domain, model, service)
+
+## Layer contract
+
+- **Consumes** the Handover of the Migration layer (`/flyway-schema`): tables, columns, sequences, constraints. Without
+  one, the migrations under `db/migration` are the schema.
+- **Produces** what the UI layer calls: `<Entity>`, `<Entity>Model`, `<Entity>Service` (`findSlice`, `findOrCreate`, save,
+  delete) — listed in the Handover below. In this stack the Service row of `docs/architecture/stack.md` is `–`: the
+  `BeanDatastoreHelper` service is the transaction boundary and the view calls it (the "thin UI + domain" design of the
+  layer catalog; record it in an ADR).
+- **Never touches** views, tests, migrations, or `docs/` other than this skill's rows of the Markers table in
+  `docs/architecture/stack.md` and new sections of `docs/open_questions.md`.
+- **Run from `/use-case-implement`**: inherit its inputs, status check, gap answers and reconcile rules; do not repeat
+  them. **Run directly**: read the use case, check its `**Status:**`, read only the `FR-/NFR-/C-` rows it links, never
+  close a spec gap with an assumption (record it in `docs/open_questions.md`), reconcile existing code.
+- Rules: [`../../rules/holon-stack.md`](../../rules/holon-stack.md). References: [`references/bean-model.md`](references/bean-model.md),
+  [`references/datastore-patterns.md`](references/datastore-patterns.md), [`references/audit-wiring.md`](references/audit-wiring.md).
+
+### Markers
+
+| Layer | Skill | Kind | Marker to grep for |
+|---|---|---|---|
+| Persistence | holon-persistence | Code | `UC-XXX` in the service's class Javadoc |
+| Persistence | holon-persistence | Code | `// UC-XXX BR-YYY:` directly above the code that enforces the rule |
+| Persistence | holon-persistence | Name | `<Entity>Model` interface and `<Entity>Service` in the feature package |
+
+### Handover
+
+End the report with: Entities and Models created, the service methods (name, parameters, return type, exceptions),
+the lookup entities and their `findOrCreate`, and gaps recorded in `docs/open_questions.md`. Next layer:
+`/holon-vaadin-ui UC-XXX`.
 
 # JPA → Holon Platform Domain Layer
 

@@ -1,5 +1,5 @@
 > **This file is the canonical copy.**  
-> It is also referenced by `../implement/references/html-to-holon-component-map.md`.
+> It is also referenced by `../holon-vaadin-ui/references/html-to-holon-component-map.md`.
 
 # HTML Mockup → Holon Component Map
 

@@ -28,7 +28,7 @@ Parse `$ARGUMENTS` (one or more HTML mockup files) and produce every artifact
 | 4 | `docs/use_cases.puml` | `/use-case-diagram` |
 | 5 | `docs/use_cases/UC-NNN-*.md` | `/use-case-spec` |
 | 6 | `docs/business_rules.md` — only when two or more use cases share a rule | `/business-rules` |
-| 7 | `src/main/resources/db/migration/V*.sql` | `/flyway-migration` |
+| 7 | `src/main/resources/db/migration/V*.sql` | `/flyway-schema` |
 | any | `docs/open_questions.md` — whenever something stays undecided | `/open-questions` |
 
 This is the spec-and-schema counterpart of `/implement-from-html`. It stops
@@ -88,7 +88,7 @@ the entity model or migrations — column naming and lookup-table rules come fro
 - Enum-mirroring `VARCHAR` / `CHECK (x IN (...))` columns for categorical values —
   every dropdown, status or type becomes a lookup entity + FK (`JPA-005`).
 - Raising a use case `**Status:**` above `Draft` — `Tested`/`Done` switch the
-  coverage sensor on and are set only after `/coverage-check`.
+  coverage sensor on and are set only after `/use-case-coverage`.
 
 ## Pre-Emit Checklist
 
@@ -106,7 +106,7 @@ the entity model or migrations — column naming and lookup-table rules come fro
 - [ ] No implementation detail in any use case step (no HTML tags, CSS classes, component names, HTTP verbs, SQL)
 - [ ] Every new use case has `**Status:** Draft`
 - [ ] Shared rules lifted to `GR-NNN` only after the user confirmed the grouping; every `GR` realized by ≥ 2 use cases (Step 7)
-- [ ] Migrations follow `/flyway-migration`: next free version, dependency order, sequences, `snake_case` columns, audit & version columns, `TIMESTAMPTZ` for `Instant`, auth scaffold only if not already present (Step 8)
+- [ ] Migrations follow `/flyway-schema`: next free version, dependency order, sequences, `snake_case` columns, audit & version columns, `TIMESTAMPTZ` for `Instant`, auth scaffold only if not already present (Step 8)
 - [ ] Every entity in `docs/entity_model.md` has a table in some migration; no existing `V*.sql` was modified
 - [ ] Ambiguities recorded in `docs/open_questions.md`, not written as facts
 - [ ] No file outside the Allowed table was created or modified
@@ -304,8 +304,8 @@ Follow the `/business-rules` skill (see
 
 ### Step 8: Write the Flyway migrations
 
-Follow the `/flyway-migration` skill exactly (see
-[`../flyway-migration/SKILL.md`](../flyway-migration/SKILL.md)), reading the
+Follow the `/flyway-schema` skill exactly (see
+[`../flyway-schema/SKILL.md`](../flyway-schema/SKILL.md)), reading the
 entity model from Step 4.
 
 - Scan `src/main/resources/db/migration/` for the highest `V` number and continue
@@ -333,6 +333,6 @@ Report, in this order:
 6. **Business rules:** `GR-NNN` created and the `UC/BR` pairs rewritten, or "No shared rules".
 7. **Migrations:** files created, in order.
 8. **Open questions** recorded (`OQ-NNN`).
-9. **Suggested next skills** — `/implement UC-NNN` (or `/implement-from-html`
-   for pixel fidelity), then `/datastore-test`, `/holon-vaadin-test`,
-   `/playwright-test`. Suggest only; do not run them.
+9. **Suggested next skills** — `/use-case-implement UC-NNN` (or `/implement-from-html`
+   for pixel fidelity), then `/holon-persistence-test`, `/holon-vaadin-ui-test`,
+   `/holon-e2e-test`. Suggest only; do not run them.
