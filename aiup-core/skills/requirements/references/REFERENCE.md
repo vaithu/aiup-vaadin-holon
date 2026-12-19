@@ -1,3 +1,9 @@
+<!--
+Copyright 2025-2026 Simon Martinelli and the AI Unified Process contributors.
+Part of the AI Unified Process — https://unifiedprocess.ai
+Licensed under the Apache License, Version 2.0. See LICENSE and NOTICE.
+-->
+
 # Requirements Reference
 
 ## ID Prefixes
@@ -26,6 +32,26 @@
 | Verified    | Tested and confirmed working.                  |
 | Deferred    | Postponed to a future release.                 |
 | Rejected    | Removed from scope.                            |
+
+A catalog written in German states the same values in German — Offen, In Arbeit, Implementiert, Verifiziert,
+Zurückgestellt, Abgelehnt — and `/spec-review` reads both.
+
+Deferred and Rejected are scope decisions and are set by hand. Open, In Progress, Implemented, and Verified are
+progress, and progress follows the use cases that list the requirement in their `**Requirements:**` line:
+
+| Requirement status | When                                                                      |
+|--------------------|---------------------------------------------------------------------------|
+| Open               | No linking use case is Implemented yet (all Draft, Reviewed, or Approved) |
+| In Progress        | Some linking use cases are Implemented or beyond, others are not          |
+| Implemented        | Every linking use case is Implemented, Tested, or Done                    |
+| Verified           | Every linking use case is Tested or Done                                  |
+
+Obsolete use cases do not count. A requirement no use case links keeps its status by hand. That includes every
+system-wide NFR and constraint — availability, scalability, and every Performance NFR (a response time, a throughput,
+a number of concurrent users): no use case links it, an architecture decision realizes it, and a system-level test
+the team runs (a load test, a penetration test) verifies it. Set it to Verified by hand when that test passed. `/spec-review` reports a
+progress status that its use cases contradict as `REQ_STATUS_DRIFT`, and its `--trace` matrix shows the status the
+use cases make it.
 
 ## NFR Categories
 

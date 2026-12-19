@@ -1,0 +1,17 @@
+{
+  "name": "aiup-playwright",
+  "displayName": "AI Unified Process Playwright",
+  "description": "AI Unified Process end-to-end layer - Playwright browser tests for use cases and test case journeys of any web UI",
+  "version": "3.5.4",
+  "author": {
+    "name": "Simon Martinelli",
+    "email": "simon@martinelli.ch",
+    "url": "https://unifiedprocess.ai"
+  },
+  "dependencies": [
+    {
+      "name": "aiup-core",
+      "version": ">=3.16.1"
+    }
+  ]
+}

@@ -8,12 +8,27 @@
     {
       "name": "aiup-core",
       "source": "./aiup-core",
-      "description": "AI Unified Process — stack-agnostic core methodology: requirements, entity model, use case diagram, use case specs, open-question tracking, shared business rules, business process models (BPMN), test cases, 4+1 architecture views, ADRs with requirement linking, spec review, acceptance protocol, release notes, next-step guidance, user guide, reverse-engineering"
+      "description": "AI Unified Process core (vendored from AI-Unified-Process/marketplace 3.30.1): requirements, entity model, use cases, /stack, /use-case-implement, /use-case-test, coverage audits, plus local business-rules and architecture-views"
     },
     {
-      "name": "aiup-vaadin-holon",
-      "source": "./aiup-vaadin-holon",
-      "description": "AI Unified Process plugin for the Holon Platform + Vaadin Flow stack: Bean/BeanPropertySet domain model, Holon Datastore persistence, Holon Vaadin Flow UI, Holon Auth security — plus the executable harness: traceability sensors, ArchUnit rules, coverage audits and session guards. Java 25 / Holon 10.0.x / Vaadin 25.2.x / Spring Boot 4.1.x."
+      "name": "aiup-holon",
+      "source": "./aiup-holon",
+      "description": "Holon Platform persistence layer (holon-persistence[-test]), holon-flyway-schema (holon-saas schema per tenant), holon-saas rules, traceability sensors, ArchUnit rules and session guards. Java 25 / Holon 12.0.x / Spring Boot 4.1.x."
+    },
+    {
+      "name": "aiup-holon-vaadin",
+      "source": "./aiup-holon-vaadin",
+      "description": "Holon Platform + Vaadin Flow UI layer (holon-vaadin-flow-ui and test), HTML-mockup skills and AI assistant. Vaadin 25.3.x."
+    },
+    {
+      "name": "aiup-flyway",
+      "source": "./aiup-flyway",
+      "description": "Migration layer (vendored from AI-Unified-Process/marketplace 46db328): /flyway-schema"
+    },
+    {
+      "name": "aiup-playwright",
+      "source": "./aiup-playwright",
+      "description": "E2E layer (vendored from AI-Unified-Process/marketplace 46db328): /playwright-e2e-test"
     }
   ]
 }

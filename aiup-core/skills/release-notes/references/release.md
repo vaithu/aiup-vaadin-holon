@@ -19,5 +19,5 @@ Since [v1.3.0] ([2026-09-14]).
 ### Requirements delivered
 
 | ID     | Requirement                     |
-|--------|----------------------------------|
+|--------|---------------------------------|
 | FR-XXX | [The requirement's text]        |

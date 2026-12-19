@@ -1,7 +1,8 @@
 {
   "name": "aiup-core",
-  "description": "AI Unified Process — stack-agnostic core methodology: requirements, entity model, use case diagram, use case specs, open-question tracking,   shared business rules, business process models (BPMN), test cases, 4+1 architecture views, ADRs with requirement linking, spec review, acceptance protocol, release notes, next-step guidance, user guide, reverse-engineering",
-    "version": "2.9.0",
+  "displayName": "AI Unified Process Core",
+  "description": "AI Unified Process core - stack-agnostic requirements, entity model, and use cases, plus the construction orchestrators for layer plugins",
+  "version": "3.30.1",
   "author": {
     "name": "Simon Martinelli",
     "email": "simon@martinelli.ch",

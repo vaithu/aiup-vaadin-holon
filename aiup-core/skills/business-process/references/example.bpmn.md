@@ -1,8 +1,13 @@
+<!--
+Copyright 2025-2026 Simon Martinelli and the AI Unified Process contributors.
+Part of the AI Unified Process — https://unifiedprocess.ai
+Licensed under the Apache License, Version 2.0. See LICENSE and NOTICE.
+-->
+
 # example.bpmn
 
-A complete, worked BPMN model: two lanes, a decision, two outcomes, and a diagram layout computed
-by hand with the grid described in [SKILL.md](../SKILL.md) "Diagram layout". Use it as the model for
-[process.bpmn.md](process.bpmn.md).
+The BPMN model `example.bpmn`, wrapped in Markdown so that every skill host installs it.
+Use the content of the code block below; a copy written to disk takes the name `example.bpmn`.
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -105,8 +110,3 @@ Status: Draft</bpmn:documentation>
   </bpmndi:BPMNDiagram>
 </bpmn:definitions>
 ```
-
-Two paths through this model, each a candidate `TC-XXX` for `/test-case`:
-
-- `StartEvent_BookWanted` → `UC-021 Reserve Book` → `Gateway_CopyAvailable` (yes) → `UC-022 Lend Book` → `Book lent`
-- `StartEvent_BookWanted` → `UC-021 Reserve Book` → `Gateway_CopyAvailable` (no) → `UC-023 Join Waiting List` → `Member waitlisted`

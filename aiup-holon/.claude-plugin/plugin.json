@@ -1,0 +1,15 @@
+{
+  "name": "aiup-holon",
+  "description": "AI Unified Process persistence layer for Holon Platform (+ holon-saas): Bean/BeanPropertySet domain model, Holon JPA Datastore (BeanDatastore / BeanDatastoreHelper) — skills holon-flyway-schema, holon-persistence and holon-persistence-test — plus the shared rules and the executable harness (traceability sensors, ArchUnit rules, session guards). Java 25 / Holon 12.0.x / Spring Boot 4.1.x.",
+  "version": "0.17.3",
+  "author": {
+    "name": "vaithu",
+    "url": "https://github.com/vaithu/aiup-vaadin-holon"
+  },
+  "dependencies": [
+    {
+      "name": "aiup-core",
+      "version": ">=3.16.1"
+    }
+  ]
+}
