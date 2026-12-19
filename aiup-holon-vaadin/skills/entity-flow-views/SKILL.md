@@ -10,7 +10,7 @@ Declare the three screens of `$ARGUMENTS`. Everything is a **declaration on an e
 polished enough, report a framework gap; do not write CSS, do not add a component, do not build a layout by hand.
 
 API detail lives in the framework repo, not here: `docs/ui-patterns/{list,detail,form}.md` and `AGENTS.md`. Read them
-first. Working examples: `demo/.../ui/views/Driver*View.java` (sheet form), `Vehicle*View.java` (page form).
+first. Working examples: `demo/.../ui/views/Driver*View.java` (status entity, sheet form) and `Vehicle*View.java` (no status, page form) while they exist; otherwise `references/skeleton.md` is the source.
 Where this skill or those docs and the Javadoc of the four configurators disagree, the Javadoc (the code) wins.
 **Shape of the three classes: copy `references/skeleton.md`**, then fill the placeholders. Views override `define()`
 (form: `defineShared()`) and keep the service as a field; there is no static `definition(service)`.
@@ -146,7 +146,59 @@ Where the skill leaves a choice, apply these in order; ask the user only if a ru
   are nested in `EntityListBuilder`; `HeroStrip`, `KeyValueList` are in `components`. `UIUtils.formatUnits` takes an
   `int` (cast counts); `icon.create()` needs a `VaadinIcon`. `Alert`, `IconBadge`, `TimelineStepper(.AuditEntry,.Severity)` are in
   `com.iyensoft.vaadin.flow.components`; `Font` is `com.iyensoft.vaadin.flow.utils.Font`; `Highlight.AccentColor` as
-  Vehicle imports it. Copy the rest from `Vehicle*View.java`.
+  Vehicle imports it. Copy the rest from `Driver*View.java`.
+
+## Generalising the Driver rules (found on RFQ: Draft / Sent / Quote received, money, a deadline)
+
+- **Status roles, not names.** Give each status a role, in this order: *neutral* (the default/initial state, no tone),
+  *active* (in progress, INFO), *good terminal* (SUCCESS), *bad terminal* (ERROR). Driver: Active=neutral,
+  On leave=active, Suspended=bad. RFQ: Draft=neutral, Sent=active, Quote received=good.
+- **KPI tiles by role**: total (PURPLE, a subject icon), neutral (GREEN, CHECK_CIRCLE, SUCCESS) — except when the
+  neutral state is "not started" (Draft): then WARNING, EDIT icon; active INFO, CLOCK; good terminal GREEN, CHECK_CIRCLE,
+  SUCCESS; bad terminal WARNING, BAN. Never two tiles with the same icon and colour.
+- **Timeline severity by role**: neutral SUCCESS (INFO if "not started"), active WARNING, good terminal SUCCESS, bad
+  terminal ERROR. A date entry (expiry, deadline) is ERROR if past, WARNING if within 90 days, else INFO, **but INFO
+  once the status is a good terminal state** (a passed deadline with the quote received is not an error).
+- **Permission key comes from the service**: read `RESOURCE` in `<E>Service` and use that exact string in `PERM_UPDATE`
+  and the form's `.resource(...)`. The lowercase plural is only the default when the service has none (RFQ uses "rfq").
+- **Fields the service generates** (a number assigned on save when blank) stay in the form as an optional input; do not
+  hide them without asking.
+- **Money**: `UIUtils.formatMoney(x, currency)` shows null as zero; guard null with "—". The money field and its currency
+  are two rows in one tab. Currency `choices` = the values in the seed data; if the seed has only one, ask.
+- **Dates other than a licence**: a deadline entry is actor = the party concerned, title "<Thing> deadline" /
+  "<Thing> deadline passed", detail = that party's name.
+- **Sort options**: title, then identifier. **Search prompt**: "Search <plural>", at most about 15 characters.
+- **Not yet tested**: an entity with child rows (order lines). For those, add one lazy-table tab per child entity,
+  following the framework's `docs/ui-patterns/lines.md`, and report it as untested in the run.
+
+## Entity without a status field (e.g. Vehicle: category only, page form)
+
+Tested on Vehicle (no status, 11 inputs). Apply these in place of the status rules; everything else is unchanged.
+
+- **Category plays the status role**: chips, pill, hero cell, master row and header tag all use the category (fuel type).
+  Declare its values as constants on the list view; `STATUS_TONES` is `Map.of()` on purpose and `statusTones(...)` is
+  still called. A null tone is neutral everywhere. There is no tone mapping, so no tile is WARNING/ERROR.
+- **KPI tiles**: total, then one per category value; accent GREEN / INFO / WARNING in that order, icon chosen for the
+  subject (not CHECK_CIRCLE/CLOCK/BAN), badge variant matching the accent.
+- **Columns** (4): the bean's first four identifying fields, category last. `title()` is not a property: never a column.
+- **Phone metrics**: two numeric or date fields that are not the category (Year, Mileage); guard nullable values.
+- **Bulk action**: one update on a nullable field the user can clear or set (e.g. "Clear assignment", icon UNLINK), shown
+  where it applies; if no such field exists, declare none and say so in the report.
+- **Hero** (4): category, then three facts (year, mileage, a date). **Header subtitle**: `<identifier> · <category value>`.
+- **Detail**: Overview panels are "<E>" (identifying fields) and "Specification"; "Contact" only when the bean has
+  contact fields. Tabs are one per subject with 2-5 fields (Vehicle: Usage, Purchase), Activity last. Activity uses only
+  dated facts and may be short or empty.
+- **Pinned from the Vehicle runs**: "identifying fields" = the bean's first fields up to but excluding the category
+  and numbers (Vehicle: plate, make, model). Panel "Vehicle" = plate, make, model; panel "Specification" = year and
+  category (2 fields is fine on a panel; the 2-5 rule is for tabs, which are Usage and Purchase). Purchase activity
+  entry: actor "Purchasing", title "Purchased", SUCCESS, detail = price. Units: mileage `formatUnits(n) + " km"` on the
+  detail and hero, bare number on the phone row. Money: `formatMoney(x, "EUR")` in panels and tabs, `formatMoneyWhole`
+  only in the hero. `UIUtils.formatDate` throws on null: guard with a private `date(x)` helper returning "—". Category
+  values are constants on the list view when the entity has none. Form steps "What it is" / "How it is used", sub-lines
+  "Plate, make, model and fuel" / "Mileage, assignment, location and purchase".
+- **Form**: step 1 = identifying fields plus the category `choices`, step 2 = the rest; 10 or more inputs open as a
+  page, so verify the page route, not a sheet. `UIUtils.formatMoney` and `formatMoneyWhole` take a currency code
+  ("EUR" in the demo).
 
 ## Polish rules (from the better-ui / ui-skills guidance, expressed as declarations)
 
@@ -166,10 +218,18 @@ Where the skill leaves a choice, apply these in order; ask the user only if a ru
 ## Verify (all required, both widths)
 
 1. Apply through the dev loop (`bash demo/.vaadin/vaadin-dev apply`, never `mvn spring-boot:run`); wait for `Stable`.
-2. Run the `mobile-ui-review` skill on list, a detail (`/<plural>-detail?id=`), the New sheet and the Edit sheet at
+2. Run the `mobile-ui-review` skill on list, a detail (`/<plural>-detail?id=`), the New and Edit form (sheet or page, whichever the field count gives) at
    **390x844 and 320x640**, reaching each by clicking, and scroll the list to the bottom.
-3. Add or extend the Playwright screenshot spec (iOS and Android at 320 and 390, plus desktop) as `AGENTS.md` requires.
-4. Check a denied user sees neither New nor Edit (`AccessPolicy.use(...)`, reset in `@AfterEach`).
+2b. **Desktop list check (the phone widths never show it):** open the list at desktop width and confirm the KPI
+   cards render above the chips. Also confirm by reading the code: the list declares `.stats(...)` in
+   `DesktopListPresentation` **and** names `stats()` in `.layout(...)`; either one alone drops the cards silently.
+3. Add the Playwright spec from `references/flow.spec.ts.txt` (rename Drivers/tabs/labels to the entity; phone rows
+   are `.entity-list .entity-media-card`, not `.mli`; it passed at iOS and Android, 320 and 390, and desktop for Driver).
+   Run `cd demo && npx playwright test e2e/<entity>-flow.spec.ts` against the running dev app.
+4. Add the service access test from `references/ServiceAccessTest.java.txt` (a denied user cannot create or update;
+   update-only cannot create; `@AfterEach` resets `AccessPolicy.use(null)`). Run it with
+   `mvn -o -pl demo test -Dtest=<Entity>ServiceAccess`; use a field `@Autowired` (constructor injection does not resolve
+   in these tests). It passed for Driver.
 5. If any screen would not be approved by a designer, stop and report screen, viewport and reason in a table. Do not
    patch around a framework fault: record it under **Framework gaps**.
 
