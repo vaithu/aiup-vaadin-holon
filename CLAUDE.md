@@ -50,6 +50,7 @@ All illustrative code lives inside `SKILL.md` / `references/` files as fenced sn
         ├── holon-vaadin-flow-ui-test/       # UI test layer (Browserless)
         ├── holon-vaadin-e2e-test/           # E2E layer (Playwright, Java)
         ├── implement-from-html/  implement-master-detail/  jpa-to-holon-views/   # Holon extras
+        ├── entity-flow-views/               # /entity-flow-views <Entity> — list -> detail (category tabs) -> sheet/form via iyen-core screen builders
         ├── specify-from-html/               # /specify-from-html <file> — specs + migrations, no code/tests
         └── ai-assistant/                    # /ai-assistant UC-XXX (free vaadin-ai-core-flow + Holon Datastore)
 ```
