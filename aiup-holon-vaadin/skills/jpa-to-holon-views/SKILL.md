@@ -1,18 +1,23 @@
 ---
 name: jpa-to-holon-views
-description: Create Vaadin views for a JPA entity using the standard Two-View Pattern (ListingBundle list view + MasterDetailLayout detail view, with responsive desktop/mobile behaviour). Use when asked to build or add views for an entity.
+description: Create the Holon Vaadin Flow screens for a JPA entity: an EntityListView, an EntityDetailView (list as its master pane, panels and tabs) and an EntityFormView, declared with the iyen-core screen builders so desktop and phone come from one declaration. Use when asked to build or add views for an entity.
 argument-hint: "[EntityName or package path]"
 ---
 
-# Use Case Implementation (Holon Platform)
+# JPA Entity → Holon Views
 
-> **Screen builders first.** Views produced from JPA entities are declared with `Components.entityList` /
-> `entityDetail` / `entityForm` (`../holon-vaadin-flow-ui/references/screen-builders.md`); `ListingBundle` and
-> `EntityFormPanel` below are the marked fallback.
+Implement the use case specified by $ARGUMENTS for a JPA entity.
 
-Implement the use case specified by $ARGUMENTS.
+A use case is the unit of work, not a view. A single use case may produce one view, several views, or no UI at all — let the spec drive that, and keep tests grouped per use case as defined by `/use-case-test`.
 
-A use case is the unit of work, not a view. A single use case may produce one view, several views, or no UI at all — let the spec drive that, and keep tests grouped per use case as defined by `/use-case-tests`.
+> **Screen builders only.** A list, detail and create/edit screen is **declared**, never assembled:
+> `Components.entityList(...)` / `entityDetail(...)` / `entityForm(...)` in an `EntityListView` / `EntityDetailView` /
+> `EntityFormView` that overrides `define()` (or `defineShared()`). Read
+> [`../holon-vaadin-flow-ui/references/screen-builders.md`](../holon-vaadin-flow-ui/references/screen-builders.md) and copy
+> the shapes from [`../entity-flow-views/references/skeleton.md`](../entity-flow-views/references/skeleton.md); the master
+> region map is [`../holon-vaadin-flow-ui/references/html-to-holon-component-map.md`](../holon-vaadin-flow-ui/references/html-to-holon-component-map.md).
+> Hand-built `MasterDetailLayout` / `ListingBundle` / `ResponsiveDiv` views, and separate desktop and mobile
+> methods, are not produced by this skill.
 
 ---
 
@@ -23,247 +28,109 @@ A use case is the unit of work, not a view. A single use case may produce one vi
 | Concern | API to use |
 |---|---|
 | Data model / value carriers | **JPA entity beans** with **`BeanPropertySet`** introspection |
-| Data access (queries, saves, deletes) | **Holon Platform `Datastore`** (`query()`, `save()`, `delete()`, `bulkInsert()`, etc.) |
-| Authentication & authorisation | **Holon Platform Security** (`AuthContext`, `Realm`, `@Authenticate`, permission checks) |
-| Forms | **`BeanPropertyInputForm`** (via `Components.input.form(BeanPropertySet)` or `EntityFormPanel.bean(BeanClass)`) |
-| Grids / listings | **`ListingBundle`** (via `Components.listing(BeanClass)`) with `LitRendererBuilder` card renderers for card-style rows |
-| Master-detail layout | **`MasterDetailLayout`** (via `Components.masterDetail(BeanClass)`) |
-| Filter panels | **`DynamicFilterPanel`** (via `ListingBundleBuilder.withFilterPanel()`) |
-| Mobile slide-in detail | **`Sheet`** (via `MasterDetailConfigurator.withMobileSheet()`) |
+| Data access (queries, saves, deletes) | A standalone Spring **service over `BeanDatastoreHelper`** (`fetch`, `count`, `positionOf`, `findById`, `findFirst`, `save`) — see `holon-persistence` |
+| Authentication & authorisation | **Holon Platform Security** (`AuthContext`, `Realm`, `@Authenticate`, `AccessPolicy` for `<resource>:CREATE|UPDATE`) |
+| List screen | `Components.entityList(Bean.class)` with `.rows(service::fetch).count(service::count).positionOf(service::positionOf)` |
+| Detail screen | `Components.entityDetail(new <E>ListView(service).define())` — `heroStrip`, `panel`s, `tab`s, `editFormDefinition` |
+| Create / edit | `Components.entityForm(Bean.class, Bean::new)` / `EntityFormDefinition` with `formStep(...)`, `saveEntity` |
+| Tables or forms inside a part of a screen | `Components.listing(Bean.class)` (`ListingBundle`), `EntityFormPanel.bean(Bean.class)` (`.readOnly()` for display) — each in a `panel` |
+| Filter chips, KPI cards, status colour | `.chips(...)`, `Components.highlight(...)`, one `Map<String, AccentColor>` + `.statusTones(...)` |
 
 ### 🚫 Forbidden — never use these
 
-- **Raw Vaadin components** (`TextField`, `Grid`, `FormLayout`, `Binder`, `Button` instantiated directly, etc.)
-  — always go through the Holon Platform Vaadin UI builder APIs instead.
-- JPA `EntityManager` / Spring Data `Repository` for queries — use `Datastore` only.
+- **Raw Vaadin components** (`TextField`, `Grid`, `FormLayout`, `Binder`, `Button` instantiated directly, etc.) — always the Holon / iyen-core builders; **no new component class and no CSS written** (`../../rules/holon-stack.md`, "UI source"). When the library cannot express a need, stop and ask the developer.
+- `MasterDetailLayout` / `ResponsiveDiv` / `Sheet` assembly for a normal list/detail: the screen builders provide the phone and desktop presentations.
+- **Nothing bare in a tab**: a `KeyValueList`, `ListingBundle` or `TimelineStepper` in a tab always sits in a `panel`, with its actions in the panel header.
+- JPA `EntityManager` / Spring Data `Repository` for queries — use `BeanDatastoreHelper` / `Datastore` only.
 - Spring Security annotations/classes for auth logic — use Holon Security only.
 - Plain `PropertyBox` as the primary data carrier when a typed bean already exists — use the bean + `BeanPropertySet`.
+- A service base class named `EntityService` / module `iyen-spring`: it no longer exists.
 - **JPA anti-patterns** — see `../../rules/jpa-anti-patterns.md` (in plugin `aiup-holon`: glob `**/rules/jpa-anti-patterns.md`). A view is where three of them usually appear, and all three are 🛑 blockers:
-  - `JPA-031` — `findAll()` inside a listing fetch callback. Use `svc.findSlice(q.getOffset(), q.getLength(), …)`.
-  - `JPA-030` — dereferencing a lazy association inside a renderer / loop over grid rows (N+1, or `LazyInitializationException` once the transaction has closed). Project the needed fields into the bean instead.
+  - `JPA-031` — `findAll()` inside the list's `rows` callback. Page with `findStableSlice(limit, offset, …)` in the service's `fetch`.
+  - `JPA-030` — dereferencing a lazy association inside a renderer / loop over rows (N+1, or `LazyInitializationException` once the transaction has closed). Project the needed fields into the bean instead.
   - `JPA-038` — `@Transactional` on a `@Route` class. Transactions belong in the service.
-  Additionally, `JPA-035`/`JPA-036`: any lazy `Stream<T>` handed to a fetch callback must be consumed inside `@Transactional(readOnly = true)` and closed with try-with-resources.
+  Additionally, `JPA-035`/`JPA-036`: any lazy `Stream<T>` handed to `rows` must be consumed inside `@Transactional(readOnly = true)` and closed (the demo service `.toList().stream()`s inside the transaction).
 
-> Run the guardrail protocol from `../../rules/jpa-anti-patterns.md` (in plugin `aiup-holon`: glob `**/rules/jpa-anti-patterns.md`)
-> before emitting each view, and print the guardrail report (or `✅ clean`) in the final summary.
+> Run the guardrail protocol from `../../rules/jpa-anti-patterns.md` before emitting each view, and print the guardrail report (or `✅ clean`) in the final summary.
 
-> If you are unsure whether a class belongs to raw Vaadin or to Holon Platform Vaadin UI, check the package:
-> `com.holonplatform.vaadin.*` ✅ &nbsp;&nbsp; `com.vaadin.*` directly ⛔
+> If you are unsure whether a class belongs to raw Vaadin or to the Holon library, check the package:
+> `com.iyensoft.vaadin.flow.*` and `com.holonplatform.vaadin.flow.*` ✅ &nbsp;&nbsp; `com.vaadin.flow.component.*` directly ⛔
 
 ---
 
 ## Input
 
-1. The use case document itself (in `spec/use-cases/`)
+1. The use case document itself (in `docs/use_cases/`)
 2. Related use cases
-3. Generic specification files in `spec/`
-4. `docs/entity_model.md` — **always read this before writing any data-access code**
-5. Any potential images or other resources provided for the use case
+3. `docs/entity_model.md` — **always read this before writing any data-access code**
+4. `docs/architecture/screens.md` if present: add to the screen it names; never create a view, route or menu item the map does not
+5. Any images or other resources provided for the use case
 
 ---
 
-## Standard Two-View Pattern
+## Standard Three-Screen Pattern
 
-Every entity that needs a UI **must** be implemented as exactly two views. Let the spec drive the routes, but the structure below is mandatory.
+Every entity that needs a UI is declared as three route classes, one responsive declaration each. Let the spec drive the
+routes; the structure is fixed. **Desktop and phone are never separate classes.**
 
-> 📐 **Responsiveness — from the component APIs only.** Use `ResponsiveDiv`, `FormLayout.responsiveSteps(...)`, `MasterDetailLayout` + `Sheet` and `mobileViewColumn(...)`. A layout they cannot express is a gap in the library (stop and ask); **no CSS `@media` rules are written** — see `rules/holon-stack.md`, "UI source".
+| Class | Extends | Declares |
+|---|---|---|
+| `<E>ListView` | `EntityListView<E>` | `define()`: `.rows/.count/.positionOf`, `.title`, `.header`, `.chips`, `.statusTones`, desktop columns and phone media rows via `.on(...)`, `.create(...)` |
+| `<E>DetailView` | `EntityDetailView<E>` | `define()`: `entityDetail(new <E>ListView(service).define())`, `.entityLookup`, `.initialEntity`, `.header`, `.heroStrip`, `.panel(...)`, `.tab(...)`, `.editFormDefinition(new <E>FormView(service).defineShared())` |
+| `<E>FormView` | `EntityFormView<E>` | `defineShared()`: `formStep(title, subtitle, ...)`, `saveEntity`, `returnToList` (create and edit in one class) |
 
-### View 1 — List View (`<Entity>ListView`)
+> 📐 **Responsiveness comes from the builders** (`DesktopListPresentation`, `PhoneListPresentation`, the phone detail
+> and form presentations). A layout they cannot express is a gap in the library: stop and ask. **No CSS `@media` rules
+> are written.**
 
-Responsible for **browsing** the entity collection. Adapts its presentation to the viewport:
-
-```
-Desktop  →  ListingBundle with DynamicFilterPanel
-              │  row click  →  navigate to View 2 (detail route)
-Mobile   →  same ListingBundle but master column rendered as a LitRendererBuilder card
-              │  row click  →  Sheet slide-in with full entity details
-```
-
-**Implementation skeleton:**
+**Shape (full versions in `../entity-flow-views/references/skeleton.md`):**
 
 ```java
+@PageTitle("Entities")
 @Route(value = "entities", layout = MainLayout.class)
-public class EntityListView extends Div {
+public final class EntityListView extends com.iyensoft.vaadin.flow.internal.components.entity.EntityListView<Entity> {
 
-    @QueryParameter("id")        // for deep-link restore
-    private String urlId;
+    private final EntityServiceImpl service;          // your standalone service (name it after the entity)
+    public EntityListView(EntityServiceImpl service) { this.service = service; }
 
-    public EntityListView(EntityService service) {
-        ResponsiveDiv.configure(this)
-                .slotOnce(ViewMode.DESKTOP, () -> buildDesktopView(service))
-                .slotOnce(ViewMode.MOBILE,  () -> buildMobileView(service))
-                .fullHeight()
-                .build();
-    }
-
-    private Component buildDesktopView(EntityService service) {
-        // ListingBundle with filter panel; row click navigates to detail
-        ListingBundle<Entity> bundle = Components.listing(Entity.class)
-                .columns("col1", "col2", "col3")
-                .search("Search…")
-                .withFilterPanel()
-                .fetch((q, text, filter, sort) -> service.fetch(q, text, filter, sort))
-                .emptyState()      // MANDATORY: shown when app is first opened with no data
-                .noResultsState()  // shown when search/filter returns no matches
-                .build();
-
-        bundle.addItemClickListener(e ->
-                Navigator.get().navigateTo(EntityDetailView.class,
-                        Map.of("id", String.valueOf(e.getItem().getId()))));
-
-        return bundle;
-    }
-
-    private Component buildMobileView(EntityService service) {
-        Sheet sheet = Sheet.builder(Sheet.Side.RIGHT).build();
-
-        MasterDetailLayout<Entity> layout = Components.masterDetail(Entity.class)
-                .viewMode(ViewMode.MOBILE)
-                .withMobileSheet(sheet)
-                .master(m -> m
-                        .listing(l -> l
-                                .autoCreateColumns(false)
-                                .mobileViewHeader(mobileCardHeader())
-                                .mobileViewColumn(mobileCardColumn())
-                                .search("Search…")
-                                .fetch((q, text, filter, sort) ->
-                                        service.fetch(q, text, filter, sort))
-                                .emptyState()      // MANDATORY: shown on first open with no data
-                                .noResultsState()) // shown when search/filter returns no matches
-                        .selectionKey(Entity::getId))
-                .withDetailSync(entity -> populateSheet(sheet, entity))
-                .build();
-
-        return Components.vl().add(layout, sheet).build();
-    }
-
-    private LitRenderer<Entity> mobileCardColumn() {
-        return LitRendererBuilder.<Entity>mobileGridColumn()
-                .withAvatarAsPrimary(Entity::getName)
-                .withSecondaryText(Entity::getName)
-                .withTertiaryText(e -> e.getSomeField().toString())
-                .build();
-    }
-
-    private void populateSheet(Sheet sheet, Entity entity) {
-        // Populate sheet content using BeanPropertyInputForm or key-value components
-        BeanPropertyInputForm<Entity> form =
-                Components.input.form(BeanPropertySet.create(Entity.class))
-                        .readOnly()
-                        .build();
-        form.setBean(entity);
-        sheet.setContent(form.getComponent());
-        sheet.open();
+    @Override
+    protected EntityListBuilder<Entity> define() {
+        return Components.entityList(Entity.class)
+                .rows(service::fetch).count(service::count).positionOf(service::positionOf)
+                .route(EntityListView.class).detail(EntityDetailView.class)
+                .title("Entities")
+                .chips("All", null)
+                .searchPrompt("Search")                 // ≤ ~15 characters
+                .create("New entity", new EntityFormView(service).defineShared());
     }
 }
 ```
-
----
-
-### View 2 — Detail View (`<Entity>DetailView`)
-
-Responsible for **master-detail inspection and editing**. The master is a compact listing; the selected row shows the full detail panel.
-
-```
-Desktop  →  MasterDetailLayout
-              master  : ListingBundle (minimal columns, LitRendererBuilder card rows)
-              detail  : EntityFormPanel or custom detail panel
-              first row pre-selected on load; URL sync via ?id=
-
-Mobile   →  MasterDetailLayout  (ViewMode.MOBILE)
-              master  : same ListingBundle
-              row tap : Sheet slide-in with full details (Sheet.Side.RIGHT)
-```
-
-**Implementation skeleton:**
 
 ```java
-@Route(value = "entities/:id", layout = MainLayout.class)
-public class EntityDetailView extends Div {
+@Route(value = "entities-detail", layout = MainLayout.class)
+public final class EntityDetailView extends com.iyensoft.vaadin.flow.internal.components.entity.EntityDetailView<Entity> {
 
-    @QueryParameter("id")
-    private String urlId;
+    private final EntityServiceImpl service;
+    public EntityDetailView(EntityServiceImpl service) { this.service = service; }
 
-    private MasterDetailLayout<Entity> desktopLayout;
-
-    // Live detail refs (assigned in lazyDetail's setup consumer)
-    private Span            headingSpan;
-    private EntityFormPanel<Entity> detailForm;
-
-    public EntityDetailView(EntityService service) {
-        ResponsiveDiv.configure(this)
-                .slotOnce(ViewMode.DESKTOP, () -> buildLayout(ViewMode.DESKTOP, service))
-                .slotOnce(ViewMode.MOBILE,  () -> buildLayout(ViewMode.MOBILE,  service))
-                .fullHeight()
-                .build();
-    }
-
-    private MasterDetailLayout<Entity> buildLayout(ViewMode viewMode, EntityService service) {
-        MasterDetailLayout<Entity> layout = Components.masterDetail(Entity.class)
-                .viewMode(viewMode)
-                .withMobileSheet(Sheet.Side.RIGHT)
-                .withUrlSync(
-                        entity -> String.valueOf(entity.getId()),
-                        id -> service.findById(Long.parseLong(id)))
-                .master(m -> m
-                        .header(h -> h.heading("All Entities").actions(newButton()))
-                        .listing(l -> l
-                                .autoCreateColumns(false)
-                                .mobileViewHeader(masterCardHeader())
-                                .mobileViewColumn(masterCardColumn())
-                                .search("Search…")
-                                .fetch((q, text, filter, sort) ->
-                                        service.fetch(q, text, filter, sort)))
-                        .selectionKey(Entity::getId))
-                .lazyDetail(d -> d
-                        .header(h -> h
-                                .heading(headingSpan = new Span("Select an entity")))
-                        .content(detailForm = buildDetailForm())
-                        .withDetailSync(this::syncDetail))
-                .build();
-
-        if (!viewMode.isMobile()) {
-            desktopLayout = layout;
-            layout.addAttachListener(e -> initDesktopSelection());
-        }
-        return layout;
-    }
-
-    @OnShow
-    private void onShow() {
-        if (desktopLayout != null) initDesktopSelection();
-    }
-
-    private void initDesktopSelection() {
-        if (urlId != null && !urlId.isBlank()) {
-            desktopLayout.restoreFromUrl(urlId);
-        } else {
-            desktopLayout.selectFirst(ViewMode.DESKTOP);
-        }
-    }
-
-    private EntityFormPanel<Entity> buildDetailForm() {
-        return EntityFormPanel.bean(Entity.class)
-                .withSaveButton(entity -> service.save(entity))
-                .build();
-    }
-
-    private void syncDetail(Entity entity) {
-        headingSpan.setText(entity.getName());
-        detailForm.setBean(entity);
-        if (desktopLayout != null)
-            desktopLayout.pushUrlState(getElement(), entity, ViewMode.DESKTOP);
-    }
-
-    private LitRenderer<Entity> masterCardColumn() {
-        return LitRendererBuilder.<Entity>mobileGridColumn()
-                .withAvatarAsPrimary(Entity::getName)
-                .withSecondaryText(Entity::getName)
-                .withTertiaryText(e -> e.getSomeField().toString())
-                .build();
+    @Override
+    protected EntityDetailBuilder<Entity> define() {
+        return Components.entityDetail(new EntityListView(service).define())
+                .entityLookup(id -> service.findById(Long.parseLong(id)))
+                .initialEntity(service::findFirst)
+                .heroStrip(EntityDetailView::hero)
+                .panel("Details", e -> Components.keyValueList().asFields().addItem("Name", display(e.getName())),
+                        (e, p) -> p.actions(editButton(e)))        // actions in the panel header, never under the list
+                .overviewTabLabel("Overview")
+                .tab("Activity", e -> activityPanel(e))            // a tab body is panels, never a bare component
+                .editFormDefinition(new EntityFormView(service).defineShared());
     }
 }
 ```
+
+Rename the three classes after the entity (`CustomerListView`, …); the sketch reuses `Entity*` only for illustration, and
+the framework base classes are imported by their simple names `EntityListView` / `EntityDetailView` / `EntityFormView`
+(a feature class of the same simple name needs the fully qualified base class or a different name, e.g. `CustomerListView`).
 
 ---
 
@@ -280,9 +147,10 @@ public interface EntityModel {
     // Datastore target
     DataTarget<String> TARGET = DataTarget.named("entity_table");
 
-    // Typed PathProperty constants — one per mapped field
-    PathProperty<Long>   ID   = PROPERTY_SET.property("id",   Long.class);
-    PathProperty<String> NAME = PROPERTY_SET.property("name", String.class);
+    // Typed property constants — one per mapped field, using the direct sub-types
+    // (NumericProperty, StringProperty, TemporalProperty, BooleanProperty), not PathProperty
+    NumericProperty<Long> ID   = PROPERTY_SET.propertyNumeric("id");
+    StringProperty        NAME = PROPERTY_SET.propertyString("name");
     // … more fields …
 
     // Sub-sets for listing columns and form fields
@@ -301,38 +169,34 @@ The following steps are mandatory and sequential. **Do not skip or reorder them.
 
 ### Step 1: Read context
 - Read `docs/entity_model.md` to understand the entity model before writing any code.
-- Read the use case spec and any related specs in `spec/use-cases/`.
+- Read the use case spec and any related specs in `docs/use_cases/`.
 - Identify which `BeanPropertySet` / `*Model` definitions already exist and where they live.
 
 ### Step 2: Write the code
-- Follow the **Standard Two-View Pattern** above for every entity that needs a UI.
+- Follow the **Standard Three-Screen Pattern** above for every entity that needs a UI.
 - Use **`BeanPropertySet.create(Entity.class)`** for the property model; never hand-roll a `PropertySet` when a bean exists.
-- Use **`ListingBundle`** (via `Components.listing(BeanClass)`) for all grids.
-- Apply **`LitRendererBuilder`** card columns (`LitRendererBuilder.<Entity>mobileGridColumn()`, or `gridCell()` for slot-based rows) for the mobile/master listing rows. These sub-builders own their CSS class contract internally — add the matching bundled stylesheet on the view (e.g. `@StyleSheet("context://grid-cell.css")` for `gridCell()`).
-- Use **`DynamicFilterPanel`** (via `.withFilterPanel()` on the bundle builder) on the desktop list view.
-- Use **`MasterDetailLayout`** (via `Components.masterDetail(BeanClass)`) for the detail view.
-- On mobile, use **`Sheet`** (`Sheet.Side.RIGHT` or `Sheet.Side.BOTTOM`) for the slide-in detail; wire it via `withMobileSheet()` or `withDetailSync()`.
-- Use **`EntityFormPanel.bean(BeanClass)`** for create/edit forms.
-- Persist and query data exclusively via **`Datastore`** operations.
+- The service is a standalone Spring service over `BeanDatastoreHelper` with `fetch`, `count`, `positionOf` (`holon-persistence`, "A service the screen builders read from").
+- Use **`.chips(...)`** for filters, `.statusTones(...)` for status colour, `Components.highlight(...)` for KPI tiles, `UIUtils` for money/dates/initials.
+- Any table or form inside a part of a screen (`ListingBundle`, `EntityFormPanel`) goes in a `panel`, marked `// FALLBACK: no screen builder for <thing>`.
+- Persist and query data exclusively via **`BeanDatastoreHelper` / `Datastore`**.
 - Protect routes/actions with **Holon Platform Security** (`@Authenticate`, `AuthContext.require*()`, etc.).
-- Whenever you are even slightly unsure about Holon Platform API usage, component behaviour, theme variables, or best practices — look it up in the project sources or official Holon documentation before guessing. Do **not** rely on memory for API specifics.
+- Whenever you are even slightly unsure about Holon Platform API usage, component behaviour or best practices — look it up in the framework sources, the Javadoc MCP, or the official Holon documentation before guessing. Do **not** rely on memory for API specifics.
 
 ### Step 3: Write and run automated tests
 - Verify everything that does **not** depend on visual appearance here first — main flow, alternative flows, business rules, and services. Use the fast browserless / `@SpringBootTest` mechanisms; they are far cheaper and faster than driving a browser, so cover as much behaviour as possible this way before touching Playwright.
-- Follow the use-case-tests workflow and ensure all tests pass before moving on.
+- Follow the `/use-case-test` workflow and ensure all tests pass before moving on.
 
 ### Step 4: Visually verify with Playwright MCP
 - **This step is mandatory.** Do not skip it, do not defer it.
 - Behaviour is already covered by the automated tests, so use Playwright MCP **only** to verify what those tests can't: layout, spacing, rendering, and visual appearance.
-- Follow the visual-verification workflow end-to-end: start the app, navigate every route (desktop and mobile viewport), take screenshots, and validate the visual appearance. Don't re-check functional behaviour already covered by Step 3.
+- Follow the visual-verification workflow end-to-end: start the app, navigate every route (desktop and phone viewports 390 / 320), take screenshots, and validate the visual appearance. Don't re-check functional behaviour already covered by Step 3.
 - Fix any issues found before moving on.
 
 ### Step 5: Iterate
 - Keep iterating until everything looks and works great. Prefer great results over finishing quickly.
-- On every iteration, re-check the Technology Constraints table above — a review finding a raw Vaadin component is a blocker.
+- On every iteration, re-check the Technology Constraints table above — a review finding a raw Vaadin component, a hand-built layout, CSS, or a bare component in a tab is a blocker.
 
 ### Step 6: Commit
 - Once all steps are complete and everything works, create a git commit with the changes.
 
 **All steps must be completed before a use case is considered implemented.**
-

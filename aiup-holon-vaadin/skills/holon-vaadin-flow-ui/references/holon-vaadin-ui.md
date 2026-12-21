@@ -18,8 +18,8 @@ exist for what you need, stop and ask the developer before writing anything.
 | Data grid | `Components.listing(T.class)` (bean) or `Components.listing(PropertySet)` (PropertySet) |
 | Entity form with save/cancel | `EntityFormPanel.bean(T.class)...build()` |
 | Master-list + detail panel | `Components.masterDetail(T.class)...build()` |
-| Standalone input | `Components.input.*` |
-| Notification | `NotificationUtil.notificationSuccess/Error/Warning(msg)` |
+| Standalone input | `Input.*` |
+| Notification | `Components.notification().text(msg).success()/error()/warning().open()` |
 | Alert inline | `Components.alert()` |
 | Alert dialog | `Components.alertDialog()` |
 | Kanban board | `KanbanBoard.builder()...build()` |
@@ -346,7 +346,7 @@ import com.iyensoft.vaadin.flow.components.EntityFormPanel;
 EntityFormPanel<Bill> form = EntityFormPanel.bean(Bill.class)
     .saveButton(btn -> btn.text("Save bill"), bill -> {
         svc.save(bill);
-        NotificationUtil.notificationSuccess("Bill saved");
+        Components.notification().text("Bill saved").success().open();
         Navigator.get().navigateTo(BillListView.class);
     })
     .cancelButton(btn -> btn.text("Cancel"),
@@ -378,10 +378,10 @@ EntityFormPanel.bean(Bill.class)
         .step("0", 1).step("40em", 2).step("60em", 3))
     .properties("vendorName", "invoiceDate", "status")  // show only these fields
     .required("vendorName", "Vendor name is required")  // add required validator
-    .bind("status", Components.input.singleSelect(String.class)
+    .bind("status", Input.singleSelect(String.class)
         .items("PENDING_REVIEW", "APPROVED", "REJECTED").build())  // custom input for field
     .bind(BillModel.TOTAL_AMOUNT,
-        Components.input.number(BigDecimal.class).build())         // bind by property
+        Input.number(BigDecimal.class).build())         // bind by property
     .saveButton(btn -> btn.text("Save"), bill -> save(bill))
     .saveAndNewButton(btn -> btn.text("Save & new"), bill -> saveAndNew(bill))
     .clearButton(btn -> {})
@@ -451,22 +451,27 @@ When a form field is a combobox whose options come from a lookup entity (e.g. `I
 `Country`, `Department`), bind the field via `.bind(...)` so items are loaded from a service call.
 **Never hard-code a `String` list** — that list belongs in the database.
 
-Use `.allowCustomValues(true)` on **every** lookup combobox so the user can type a new value that
-does not yet exist in the table. The `onCustomValueSet` listener must call a service method that
+Use `.allowCustomValue(true)` on **every** lookup combobox so the user can type a new value that
+does not yet exist in the table. The `withCustomValueSetListener` listener must call a service method that
 inserts the new label into the lookup table (if absent) and returns the generated `id`, then
 refresh the input items and set the new value.
 
 ```java
 // Customer form where industry and country are creatable lookup comboboxes
-Input<Long> industryInput = Components.input.singleSelect(Long.class)
+Map<Long, String> industries = new LinkedHashMap<>();
+industryService.findAll().forEach(i -> industries.put(i.getId(), i.getName()));
+ListDataProvider<Long> industryItems = DataProvider.ofCollection(industries.keySet());
+
+SingleSelect<Long> industryInput = Input.singleSelect(Long.class)
     .label(Localizable.of("Industry", "customer.industry"))
-    .items(industryService.findAll(), IndustryLookup::getId, IndustryLookup::getName)
-    .allowCustomValues(true)
-    .onCustomValueSet(newLabel -> {
-        Long newId = industryService.findOrCreate(newLabel);
-        industryInput.refresh(industryService.findAll(),
-                IndustryLookup::getId, IndustryLookup::getName);
-        industryInput.setValue(newId);
+    .dataSource(industryItems)
+    .itemCaptionGenerator(industries::get)
+    .allowCustomValue(true)
+    .withCustomValueSetListener(event -> {
+        Long newId = industryService.findOrCreate(event.getCustomValue());
+        industries.put(newId, event.getCustomValue());
+        industryItems.refreshAll();
+        event.getSource().setValue(newId);
     })
     .build();
 
@@ -481,55 +486,55 @@ EntityFormPanel.bean(Customer.class)
     .build();
 ```
 
-For multi-select lookup fields use `Components.input.multiSelect(Long.class)` in the same pattern.
+For multi-select lookup fields use `Input.multiOptionSelect(Long.class)` in the same pattern.
 
 > **Rule:** There are no code-owned enums for domain values — every categorical value that appears
 > in a combobox, select, or radio group **must** come from a database table via a lookup entity and
-> service call. Every such field **must** use `.allowCustomValues(true)` so the user can freely
+> service call. Every such field **must** use `.allowCustomValue(true)` so the user can freely
 > enter new values; the listener persists the new entry to the lookup table before selecting it.
 > Never use `Input.enumSelect` or `Input.enumOptionSelect` for domain values.
 
 ---
 
-> ⚠️ **FORM RULE**: Do **not** use `Components.input.*` to assemble form fields manually inside a create / edit / detail screen. Use `EntityFormPanel` — it renders all bean fields automatically from `@Caption` and validates from bean annotations. `Components.input.*` is for **standalone** inputs: search bars, filter toolbars, login fields, OTP fields, and similar single-purpose controls outside a form context.
+> ⚠️ **FORM RULE**: Do **not** use `Input.*` to assemble form fields manually inside a create / edit / detail screen. Use `EntityFormPanel` — it renders all bean fields automatically from `@Caption` and validates from bean annotations. `Input.*` is for **standalone** inputs: search bars, filter toolbars, login fields, OTP fields, and similar single-purpose controls outside a form context.
 
-All inputs are accessed through `Components.input.*`. Every builder returns a
+All inputs are accessed through `Input.*`. Every builder returns a
 `ValidatableInput<T>` or one of its subtypes.
 
 ```java
 import com.iyensoft.vaadin.flow.components.Components;
 
 // Text
-Input<String>   name   = Components.input.string().label("Name").build();
-Input<String>   notes  = Components.input.stringArea().label("Notes").build();
-Input<String>   pwd    = Components.input.password().label("Password").build();
+Input<String>   name   = Input.string().label("Name").build();
+Input<String>   notes  = Input.stringArea().label("Notes").build();
+Input<String>   pwd    = Input.password().label("Password").build();
 
 // Numbers
-Input<Integer>  qty    = Components.input.number(Integer.class).label("Qty").build();
-Input<BigDecimal> amt  = Components.input.number(BigDecimal.class).label("Amount").build();
+Input<Integer>  qty    = Input.number(Integer.class).label("Qty").build();
+Input<BigDecimal> amt  = Input.number(BigDecimal.class).label("Amount").build();
 
 // Dates/Times
-Input<LocalDate>     ld  = Components.input.localDate().label("Date").build();
-Input<LocalDateTime> ldt = Components.input.localDateTime().label("Date & Time").build();
-Input<LocalTime>     lt  = Components.input.localTime().label("Time").build();
+Input<LocalDate>     ld  = Input.localDate().label("Date").build();
+Input<LocalDateTime> ldt = Input.localDateTime().label("Date & Time").build();
+Input<LocalTime>     lt  = Input.localTime().label("Time").build();
 
 // Boolean
-Input<Boolean> active = Components.input.boolean_().label("Active").build();
+Input<Boolean> active = Input.boolean_().label("Active").build();
 
 // String single-select with items
-Input<String> country = Components.input.singleSelect(String.class)
+Input<String> country = Input.singleSelect(String.class)
     .label("Country")
     .items("DE", "FR", "IT", "ES")
     .build();
 
 // Multi-select checkboxes
-Input<Set<String>> tags = Components.input.multiOptionSelect(String.class)
+Input<Set<String>> tags = Input.multiOptionSelect(String.class)
     .label("Tags")
     .items("Design", "Tech", "Finance")
     .build();
 
 // Multi-select list
-Input<Set<String>> perms = Components.input.multiListSelect(String.class)
+Input<Set<String>> perms = Input.multiListSelect(String.class)
     .label("Permissions")
     .items("read", "write", "admin")
     .build();
@@ -538,7 +543,7 @@ Input<Set<String>> perms = Components.input.multiListSelect(String.class)
 ### Adding validators
 
 ```java
-Input<String> email = Components.input.string()
+Input<String> email = Input.string()
     .label("Email")
     .required("Email is required")
     .withValidator(Validator.email())
@@ -548,7 +553,7 @@ Input<String> email = Components.input.string()
 ### Binding standalone inputs to form group
 
 ```java
-PropertyInputGroup group = Components.input.propertyGroup(BillModel.LISTING)
+PropertyInputGroup group = PropertyInputGroup.builder(BillModel.LISTING)
     .build();
 
 // Read/write as PropertyBox:
@@ -740,7 +745,7 @@ Components.alertDialog()
     .description("This will permanently remove the record.")
     .confirmButton(btn -> btn.text("Delete"), () -> {
         svc.delete(bill);
-        NotificationUtil.notificationSuccess("Bill deleted.");
+        Components.notification().text("Bill deleted.").success().open();
     })
     .cancelButton()
     .open();
@@ -748,17 +753,17 @@ Components.alertDialog()
 
 ---
 
-## Notifications (`NotificationUtil`)
+## Notifications (`Components.notification()`)
 
 ```java
-import com.holonplatform.vaadin.flow.components.utils.NotificationUtil;
+import com.iyensoft.vaadin.flow.components.Components;
 
-NotificationUtil.notificationSuccess("Bill saved successfully.");
-NotificationUtil.notificationError("Failed to save bill. Please try again.");
-NotificationUtil.notificationWarning("Draft saved — remember to submit.");
+Components.notification().text("Bill saved successfully.").success().open();
+Components.notification().text("Failed to save bill. Please try again.").error().open();
+Components.notification().text("Draft saved — remember to submit.").warning().open();
 
 // Validation exception (shows all field errors):
-NotificationUtil.notificationError(validationException);
+Components.notification().error(validationException).open();
 ```
 
 ---
@@ -842,9 +847,9 @@ Use `FilterInputForm` when you need a standalone filter bar separate from the
 ```java
 FilterInputForm<FormLayout> filters = FilterInputForm.formLayout()
     .property(BillModel.STATUS,
-        Components.input.singleSelect(String.class)
+        Input.singleSelect(String.class)
             .items("PENDING_REVIEW", "APPROVED", "REJECTED").build())
-    .property(BillModel.VENDOR_NAME, Components.input.string().build())
+    .property(BillModel.VENDOR_NAME, Input.string().build())
     .build();
 
 // Get the current QueryFilter from user input:
@@ -1042,7 +1047,7 @@ or `.title()` accepts a `Localizable` directly — **always prefer the `Localiza
 so the label is live-translated when the locale changes:
 
 ```java
-Input<String> name = Components.input.string()
+Input<String> name = Input.string()
     .label(Localizable.of("customer.name.label", "Name"))
     .placeholder(Localizable.of("customer.name.placeholder", "Enter full name"))
     .helperText(Localizable.of("customer.name.helper", "As on the invoice"))
@@ -1127,7 +1132,7 @@ Every visible label, placeholder, and helper is also an a11y signal. Use `Locali
 overloads consistently:
 
 ```java
-Input<String> email = Components.input.string()
+Input<String> email = Input.string()
     .label(Localizable.of("customer.email.label", "Email address"))
     .placeholder(Localizable.of("customer.email.placeholder", "name@example.com"))
     .helperText(Localizable.of("customer.email.helper",
@@ -1258,7 +1263,7 @@ Bind this into a read-only label inside a `ListingBundle` column renderer or an
 
 ### 4. Save a user-entered date back as UTC `Instant`
 
-When `EntityFormPanel` / `Components.input.localDateTime()` returns a `LocalDateTime`
+When `EntityFormPanel` / `Input.localDateTime()` returns a `LocalDateTime`
 (no timezone embedded), re-attach the session zone before persisting:
 
 ```java
@@ -1404,7 +1409,7 @@ saveButton.addClickListener(e -> {
         service.save(currentBean);
         statusMsg.set(Localizable.of("Saved", "action.saved").fallbackMessage());
     } catch (Exception ex) {
-        NotificationUtil.notificationError(Localizable.of("Save failed", "error.save"));
+        Components.notification().text(Localizable.of("Save failed", "error.save")).error().open();
         log.error("Save failed", ex);
     } finally {
         loading.set(false);

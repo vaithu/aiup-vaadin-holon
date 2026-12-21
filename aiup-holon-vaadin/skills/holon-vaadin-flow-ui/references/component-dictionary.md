@@ -28,17 +28,16 @@ The catalogue was checked against the library source (`holon-vaadin-flow`, `iyen
 
 | Snippet uses | The library has | Source |
 |---|---|---|
-| package `com.holonplatform.vaadin.flow.vaadinplus.components.*` | `com.iyensoft.vaadin.flow.components.*` (module `iyen-core`); builders in `…components.builders`. Only `Input`, `ButtonBuilder`, `NotificationBuilder`, `NotificationUtil`, `FormLayoutBuilder`, `ViewMode`, `ButtonPreset`, `KanbanBoard` stay in `com.holonplatform.vaadin.flow.components` (module `holon-vaadin-flow`) | `iyen-core/src/main/java/com/iyensoft/vaadin/flow/components` |
+| package `com.holonplatform.vaadin.flow.vaadinplus.components.*` | `com.iyensoft.vaadin.flow.components.*` (module `iyen-core`); builders in `…components.builders`. Only `Input`, `ButtonBuilder`, `NotificationBuilder`, `FormLayoutBuilder`, `ViewMode`, `ButtonPreset`, `KanbanBoard` stay in `com.holonplatform.vaadin.flow.components` (module `holon-vaadin-flow`) | `iyen-core/src/main/java/com/iyensoft/vaadin/flow/components` |
 | `EntityPanelForm` | `EntityFormPanel<T>`, entry point `EntityFormPanel.bean(Class)`; instance methods `setBean`, `getBean()`, `getBean(boolean)`, `validate()` | `EntityFormPanel.java` |
 | `ListingBundle.builder(...)` | no static `builder`; use `Components.listing(Class)`, which returns a `ListingBundleBuilder` | `Components.java` |
-| `Input.singleSelect(Long.class).items(list, Entity::getId, Entity::getName)` | only `items(Iterable)` and `items(ITEM...)`; set the label with `itemLabelGenerator(Function)` | `HasItemsConfigurator` |
-| `.allowCustomValues(true)` | `.allowCustomValue(boolean)` | `FilterableSingleSelectConfigurator` |
-| `.onCustomValueSet(v -> …)` | `.withCustomValueSetListener(CustomValueSetListener)`; the event has `getCustomValue()` | `FilterableSingleSelectConfigurator` |
+| `Input.singleSelect(Long.class).items(list, Entity::getId, Entity::getName)` | only `items(Iterable)` and `items(ITEM...)`; set the label with `itemCaptionGenerator(...)` | `HasItemsConfigurator` |
+| `.allowCustomValue(true)` | `.allowCustomValue(boolean)` | `FilterableSingleSelectConfigurator` |
+| `.withCustomValueSetListener(v -> …)` | `.withCustomValueSetListener(CustomValueSetListener)`; the event has `getCustomValue()` | `FilterableSingleSelectConfigurator` |
 | `input.refresh(items, idFn, nameFn)` | no `refresh` on `Input` or the select builder | — |
 | `EntityFormPanel…required(String, Localizable)` | `required(String, String)` only | `EntityFormPanel.BeanBuilder` |
 | `title(Localizable)` / `draftBadge(Localizable)` on `EntityCreationForm`; `title` / `subtitle` on `FormStepCard` | `String` only (`subtitle` also takes a `Component`) | `EntityCreationFormConfigurator`, `FormStepCardConfigurator` |
 | `new Tag(VaadinIcon, Localizable)` | constructors `(VaadinIcon, String[, Color.Text])` and `(Component, Localizable)` | `Tag.java` |
-| `NotificationUtil.notificationSuccess/Error(Localizable)` | `String` (or `ValidationException`) only | `NotificationUtil` |
 | `Components.appShell().navbarBrand(Localizable)` | `String` only | `AppShellLayoutConfigurator` |
 | `Components.input.*` | does not exist; use `Input.string()` etc. | — |
 | `BooleanProperty.isTrue()` / `isFalse()` | added to holon-core after 12.0.0; with 12.0.0 use `eq(true)` | holon-core `BooleanProperty` |
@@ -56,7 +55,7 @@ The catalogue was checked against the library source (`holon-vaadin-flow`, `iyen
 | Form layout builder | `com.holonplatform.vaadin.flow.components.builders.FormLayoutBuilder` |
 | Form section (titled) | `FormSection.of("Title", fields...)` |
 | Notification builder | `com.holonplatform.vaadin.flow.components.builders.NotificationBuilder` |
-| Notification shortcuts | `com.holonplatform.vaadin.flow.components.utils.NotificationUtil` |
+| Notification | `Components.notification()` (`NotificationBuilder`; `NotificationUtil` no longer exists) |
 | Data grid / listing | `Components.listing(T.class)` → `ListingBundleBuilder<T>` |
 | Entity form (bean) | `com.iyensoft.vaadin.flow.components.EntityFormPanel` |
 | Multi-step creation page | `Components.entityCreationForm()` + `Components.formStepCard()` |
@@ -112,9 +111,9 @@ The catalogue was checked against the library source (`holon-vaadin-flow`, `iyen
 | Local date-time | `Input.localDateTime()` | — |
 | Local time | `Input.localTime()` | — |
 | Boolean checkbox | `Input.boolean_()` | — |
-| Boolean toggle/switch | `Input.boolean_().styleName("switch")` | — |
+| Boolean toggle/switch | `Input.switch_()` | not `Input.boolean_().styleName("switch")` |
 | Filterable combo (single) | `Input.singleSelect(String.class).items(...)` | — |
-| Creatable filterable combo | `Input.singleSelect(Long.class).items(...).allowCustomValues(true).onCustomValueSet(v -> ...)` | — |
+| Creatable filterable combo | `Input.singleSelect(Long.class).items(...).allowCustomValue(true).withCustomValueSetListener(v -> ...)` | — |
 | Radio buttons | `Input.singleOptionSelect(String.class).items(...)` | — |
 | List box (single) | `Input.singleListSelect(String.class).items(...)` | — |
 | Checkbox group (multi) | `Input.multiOptionSelect(String.class).items(...)` | — |
@@ -134,7 +133,7 @@ The catalogue was checked against the library source (`holon-vaadin-flow`, `iyen
 | Inline document lines grid | `Components.lineItemGrid().withItemSuggestion(...).build()` | — |
 | Transfer list (shuttle) | `TransferList.builder().availableItems(...).onTransfer(...).build()` | — |
 | Bulk item picker dialog | `BulkItemPickerDialog.builder().items(...).onConfirm(...).build().open()` | — |
-| Notification (quick) | `NotificationUtil.notificationSuccess("...")` | — |
+| Notification (quick) | `Components.notification().text("...").success().open()` | — |
 | Notification (builder) | `NotificationBuilder.create().text("...").success().build().open()` | — |
 | Confirmation dialog | `AlertDialog.builder().title("...").onConfirm(()->...).open()` | — |
 | Modal alert notification | `Components.alertModal(Alert.Variant.SUCCESS).title("...").build().open()` | — |
@@ -229,7 +228,7 @@ Input<LocalTime>     time = Input.localTime().label(Localizable.of("Start time",
 Input<Boolean> active = Input.boolean_().label(Localizable.of("Active", "crm.common.active")).build();
 
 // Toggle switch (CSS class "switch")
-Input<Boolean> sync = Input.boolean_().label(Localizable.of("Sync with LinkedIn", "crm.customer.syncLinkedIn")).styleName("switch").build();
+Input<Boolean> sync = Input.switch_().label(Localizable.of("Sync with LinkedIn", "crm.customer.syncLinkedIn")).build();
 ```
 
 ---
@@ -237,23 +236,34 @@ Input<Boolean> sync = Input.boolean_().label(Localizable.of("Sync with LinkedIn"
 ### 5 · Select inputs
 
 ```java
-// Filterable single-select (ComboBox) — items from a lookup service
+// Filterable single-select (ComboBox) — items are the ids, the caption comes from a generator.
+// items(Iterable) / items(ITEM...) + itemCaptionGenerator is the documented form; there is no
+// items(list, idFn, nameFn).
+Map<Long, String> statuses = statusService.findAll().stream()
+    .collect(Collectors.toMap(StatusLookup::getId, StatusLookup::getName, (a, b) -> a, LinkedHashMap::new));
 Input<Long> statusId = Input.singleSelect(Long.class)
-    .items(statusService.findAll(), StatusLookup::getId, StatusLookup::getName)
+    .items(statuses.keySet())
+    .itemCaptionGenerator(statuses::get)
     .label(Localizable.of("Status", "crm.common.status"))
     .build();
 
 // Creatable filterable combo — user can pick an existing lookup value OR type a new one.
 // Use for ALL categorical fields (status, tier, industry, country, department, etc.).
-// The custom value listener saves the new string to the lookup table and refreshes the selection.
-Input<Long> industryId = Input.singleSelect(Long.class)
-    .items(industryService.findAll(), IndustryLookup::getId, IndustryLookup::getName)
+// The items come from a DataProvider over the live id set, so after the listener saves the new
+// label the provider is refreshed and the new id selected.
+Map<Long, String> industries = new LinkedHashMap<>();
+industryService.findAll().forEach(i -> industries.put(i.getId(), i.getName()));
+ListDataProvider<Long> industryItems = DataProvider.ofCollection(industries.keySet());
+SingleSelect<Long> industryId = Input.singleSelect(Long.class)
+    .dataSource(industryItems)
+    .itemCaptionGenerator(industries::get)
     .label(Localizable.of("Industry", "crm.customer.industry"))
-    .allowCustomValues(true)
-    .onCustomValueSet(newLabel -> {
-        Long newId = industryService.findOrCreate(newLabel); // saves if absent, returns id
-        industryId.refresh(industryService.findAll(), IndustryLookup::getId, IndustryLookup::getName);
-        industryId.setValue(newId);
+    .allowCustomValue(true)
+    .withCustomValueSetListener(event -> {
+        Long newId = industryService.findOrCreate(event.getCustomValue()); // saves if absent, returns id
+        industries.put(newId, event.getCustomValue());
+        industryItems.refreshAll();
+        event.getSource().setValue(newId);
     })
     .build();
 
@@ -330,23 +340,10 @@ EntityFormPanel<Customer> form = EntityFormPanel.bean(Customer.class)
     .properties("name", "industry", "street", "city", "country")
     .autoLabels(true)       // resolves labels from @Caption(value, messageCode) on bean fields
     // bind creatable combobox for lookup-entity fields (user can pick or type a new value):
-    .bind("industryId", Input.singleSelect(Long.class)
-        .items(industryService.findAll(), IndustryLookup::getId, IndustryLookup::getName)
-        .label(Localizable.of("Industry", "crm.customer.industry"))
-        .allowCustomValues(true)
-        .onCustomValueSet(v -> {
-            Long id = industryService.findOrCreate(v);
-            // the bind callback refreshes the field after the listener runs
-        })
-        .build())
-    .bind("countryId", Input.singleSelect(Long.class)
-        .items(countryService.findAll(), CountryLookup::getId, CountryLookup::getName)
-        .label(Localizable.of("Country", "crm.customer.country"))
-        .allowCustomValues(true)
-        .onCustomValueSet(v -> {
-            Long id = countryService.findOrCreate(v);
-        })
-        .build())
+    // industryId / countryId: the creatable comboboxes built as in §5 (dataSource + itemCaptionGenerator
+    // + allowCustomValue(true) + withCustomValueSetListener that calls findOrCreate)
+    .bind("industryId", industryId)
+    .bind("countryId", countryId)
     // responsive columns via lambda:
     .responsiveSteps(steps -> steps.mobile(1).tablet(2).desktop(3))
     // required fields with validation message:
@@ -424,9 +421,9 @@ add(bundle.toolbar(),   // page-size selector
 Both APIs are in Holon — use whichever fits:
 
 ```java
-// Quick shortcuts — com.holonplatform.vaadin.flow.components.utils.NotificationUtil
-NotificationUtil.notificationSuccess(Localizable.of("Customer saved!",            "crm.notify.customerSaved"));
-NotificationUtil.notificationError(Localizable.of("Please fix validation errors",  "crm.notify.validationError"));
+// Quick notifications — Components.notification() (NotificationUtil no longer exists)
+Components.notification().text(Localizable.of("Customer saved!",            "crm.notify.customerSaved")).success().open();
+Components.notification().text(Localizable.of("Please fix validation errors",  "crm.notify.validationError")).error().open();
 
 // Full builder — com.holonplatform.vaadin.flow.components.builders.NotificationBuilder
 NotificationBuilder.create()
@@ -526,7 +523,7 @@ public class MainLayout extends AppLayout {
 | Input helper / required | `.helperText(Localizable.of(...))` / `.required(Localizable.of(...))` |
 | Button text | `ButtonBuilder.create().text(Localizable.of("Save", "crm.action.save")).build()` |
 | Icon-button aria-label | `.ariaLabel(Localizable.of("Search", "crm.action.search"))` |
-| Notification text | `NotificationUtil.notificationSuccess(Localizable.of("Saved", "crm.notify.saved"))` |
+| Notification text | `Components.notification().text(Localizable.of("Saved", "crm.notify.saved")).success().open()` |
 | Dialog title / description | `.title(Localizable.of(...))` / `.description(Localizable.of(...))` |
 | Dialog cancel / confirm | `.cancelText(Localizable.of(...))` / `.confirmText(Localizable.of(...))` |
 | Step title / subtitle | `.title(Localizable.of(...))` / `.subtitle(Localizable.of(...))` |
@@ -552,7 +549,7 @@ All keys must exist in `src/main/resources/messages.properties`.
 | Required fields | `.required("field", Localizable.of(...))` on `EntityFormPanel`, or `.required(Localizable.of(...))` on `Input` — Holon sets `aria-required` automatically |
 | Icon-only buttons | Always call `.ariaLabel(Localizable.of(...))` — raw string aria labels are also banned |
 | Data grid | Pass `ariaLabel` in listing configuration |
-| Lookup selects | Every `singleSelect` / `singleOptionSelect` bound to a lookup entity — including creatable combos with `.allowCustomValues(true)` — must call `.label(Localizable.of(...))` — no bare combobox without a label |
+| Lookup selects | Every `singleSelect` / `singleOptionSelect` bound to a lookup entity — including creatable combos with `.allowCustomValue(true)` — must call `.label(Localizable.of(...))` — no bare combobox without a label |
 | Skip-to-content | Add a skip link as the first child of `MainLayout` |
 | Heading hierarchy | Use correct `<h1>`→`<h6>` rank; don't use headings for visual styling |
 | Dialogs | `AlertDialog` and `AlertModal` restore focus automatically on close — no manual `focus()` needed |

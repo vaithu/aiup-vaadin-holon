@@ -84,8 +84,14 @@ Each row of the ban list in `holon-stack.md` becomes one `noClasses().should()
 | `noFieldInjection` | `@Autowired` on fields and setters — dependencies that do not appear in the constructor |
 | `noHibernateValidatorConstraints` | Vendor constraints where Jakarta Bean Validation has an equivalent |
 | `noVaadinI18nProvider` | A second localization mechanism beside Holon's `LocalizationContext` |
+| `noGetTranslationCalls` | `Component.getTranslation(...)` / `I18NProvider.getTranslation(...)`, which read a second bundle beside `LocalizationContext` |
 | `noDeprecatedThemeAnnotation` | `@Theme`, removed in Vaadin 25.3 |
 | `noPlainSql` | SQL strings outside the `Datastore` — the thing the typed query API exists to prevent |
+| `noUserVisibleTextWrittenInline` | `.label("Name")`, `.title("...")`, `.text("...")` written inline instead of `Localizable.of(...)`; a line marked `// NO-I18N` is excused (source-reading test) |
+| `noFocusIndicatorSuppressed` | a stylesheet that removes the `:focus-visible` outline, which keyboard users need (source-reading test) |
+| `noAllRowsVisible` | `allRowsVisible` / `setAllRowsVisible`, which renders the whole table instead of scrolling lazily |
+| `noFetchCallbackReadsTheWholeTable` | `.fetch(q -> svc.findAll())` / `.rows(svc::findAll)` (JPA-031) (source-reading test) |
+| `noSetItemsOutsideAFallback` | `setItems(list)` outside a `@Fallback` class, which hands a component every row up front (source-reading test) |
 | `noConsoleOutput` | `System.out` / `System.err` instead of SLF4J |
 | `noPersistenceBoxOutsideFallback` | the Holon persistence container used as the domain model instead of a JavaBean + `BeanPropertySet` |
 | `noJpaOutsideFallback` | JPA and Spring Data drifting in where `Datastore` would do |

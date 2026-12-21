@@ -165,7 +165,7 @@ class BillServiceIT {
         bill.setTotalAmount(new BigDecimal("1500.00"));
         bill.setStatus("PENDING_REVIEW");
 
-        datastore.save(Bill.PROPERTIES.getDataPath(), bill);
+        datastore.save(BillModel.TARGET, bill);
         assertNotNull(bill.getId(), "ID should be populated after insert");
         createdId = bill.getId();
     }
@@ -198,8 +198,8 @@ class BillServiceIT {
     @Test
     @Order(5)
     void testDelete() {
-        datastore.delete(Bill.PROPERTIES.getDataPath(),
-            Bill.PROPERTIES.property("id").eq(createdId));
+        datastore.delete(BillModel.TARGET,
+            BillModel.ID.eq(createdId));
         Optional<Bill> deleted = billService.findById(createdId);
         assertFalse(deleted.isPresent());
     }

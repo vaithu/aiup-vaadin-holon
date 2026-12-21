@@ -3,7 +3,8 @@ name: implement-from-html
 description: >
   Infers entity model, roles, permissions, and Holon Vaadin Flow UI from an HTML
   mockup, then generates the full implementation: JavaBeans, BeanPropertySet,
-  Datastore services, PropertyListing, PropertyForm, and Holon Auth guards.
+  Datastore services, the list/detail/form screens declared with the iyen-core
+  screen builders, and Holon Auth guards.
   Use when the user says "implement bills.html", "clone this mockup as Vaadin",
   "build the UI from this HTML", "implement this design", "create Vaadin views
   from this mockup", "generate code from this HTML file", or shows an HTML mockup
@@ -44,16 +45,17 @@ confirmation before proceeding.
 ### Allowed
 
 - `com.holon-platform.*` — all Holon modules
-- Data grids: `Components.listing(T.class)` (→ `ListingBundle<T>`)
-- Forms: `EntityFormPanel.bean(T.class)` from `com.iyensoft.vaadin.flow.components.EntityFormPanel`
-- Creation forms: `Components.entityCreationForm()` with `Components.formStepCard()`
-- Master-detail: `Components.masterDetail(T.class)` (→ `MasterDetailLayout<T>`) from `com.iyensoft.vaadin.flow.components`
+- Screens: `Components.entityList(T.class)`, `Components.entityDetail(...)`, `Components.entityForm(T.class, T::new)` in `EntityListView` / `EntityDetailView` / `EntityFormView`, overriding `define()` / `defineShared()` (see `../holon-vaadin-flow-ui/references/screen-builders.md`)
+- Data grids and forms inside a part of a screen: `Components.listing(T.class)` (→ `ListingBundle<T>`), `EntityFormPanel.bean(T.class)` — each in a `panel`, marked `// FALLBACK:`
+- Multi-step create forms are `formStep(...)` on the form definition; `Components.entityCreationForm()` / `formStepCard()` only outside an `EntityFormView`
+- Master-detail with a hierarchy only: `Components.masterDetail(T.class)` (→ `MasterDetailLayout<T>`); a normal list + detail is an `EntityListView` + `EntityDetailView` pair
+- The master region map is `../holon-vaadin-flow-ui/references/html-to-holon-component-map.md`
 - App shell: `AppShellLayout.builder()` from `com.iyensoft.vaadin.flow.components.AppShellLayout`
 - Side navigation: `Components.sideNav()` inside `AppShellLayout`
-- Tab bars: `Components.tabSheet()` or `Components.lazyTabs()`
+- Tab bars: on a detail screen `.tab(label, item -> panel)` of `EntityDetailConfigurator` (every tab body in panels, never a bare component); free-standing only: `Components.tabSheet()` or `Components.lazyTabs()`
 - Standalone inputs: `Input.*` static methods from `com.holonplatform.vaadin.flow.components.Input`
 - Buttons: `Components.button()` with semantic variants (`.primary()`, `.error()`, `.secondary()`, `.tertiary()`)
-- Notifications: `NotificationUtil.notificationSuccess/Error/Warning(...)` or `NotificationBuilder` — both are Holon classes
+- Notifications: `Components.notification().text(...).success()/error()/warning().open()` (`NotificationBuilder`)
 - Confirmation dialogs: `Components.alertDialog()` or `AlertDialog.builder()` from `com.iyensoft.vaadin.flow.components.AlertDialog`
 - `org.springframework.boot:spring-boot-starter` + Holon Spring Boot starters (bootstrap only)
 - `org.springframework.stereotype.{Service,Component,Repository}` — permitted when the class needs Spring lifecycle; Holon `Context` still preferred; inject via constructors
@@ -166,28 +168,27 @@ When multiple HTML files are provided, classify each file before proceeding:
 
 - A desktop `*-detail.html` (left-panel list + right-panel detail) and its corresponding
   `*-list.mobile.html` / `*-detail.mobile.html` pair describe **the same feature** and
-  map to a **single** `MasterDetailLayout<T>`. Do **not** generate separate views.
-- `MasterDetailLayout` handles responsive behaviour automatically:
-  - Desktop: listing on the left, detail on the right (split layout).
-  - Mobile: listing fills the screen; row click opens the detail in a `Sheet`
-    (configured via `.withMobileSheet(Sheet.Side.BOTTOM)`).
-- A standalone `*-list.html` (full-page table, no embedded detail panel) maps to a
-  `ListingBundle`-only view where row click navigates to a separate detail view.
-- A `*-new.html` / `*-new.mobile.html` pair maps to a single `EntityCreationForm` view.
-  The mobile file informs the tab/card structure and the sticky save bar layout; both
-  files produce one view class, not two.
-- If a mobile file adds a card row that differs from the desktop columns, add
-  `.mobileViewColumn(LitRendererBuilder.<T>gridCell()...)` (or another `LitRendererBuilder`
-  sub-builder) to the `ListingBundle` or master listing.
+  map to **one** `EntityListView` + `EntityDetailView` pair declared with the screen builders: the detail reuses the list
+  as its master pane (`Components.entityDetail(new <E>ListView(service).define())`). Do **not** generate separate
+  desktop and mobile views.
+- The builders handle responsive behaviour from one declaration:
+  - Desktop: list on the left (master pane), detail on the right (`DesktopListPresentation`, `DesktopDetailPresentation`).
+  - Phone: the list fills the screen; a row opens the detail (`PhoneListPresentation`, `PhoneDetailPresentation`).
+- A standalone `*-list.html` (full-page table, no embedded detail panel) is still an `EntityListView`; a row click
+  navigates to the detail route (`.detail(<E>DetailView.class)`).
+- A `*-new.html` / `*-new.mobile.html` pair maps to a single `EntityFormView`. The mobile file informs the steps and the
+  save bar; both files produce one view class (`formStep(...)` per section), not two.
+- If a mobile file adds a card row that differs from the desktop columns, declare it with
+  `PhoneListPresentation.mediaRows(...)` (`MediaRow` / `MediaMetric`), not CSS or a second view.
 
 Document the grouping decision in a table before writing any code:
 
 ```
 | HTML files | Feature | Holon view class | Component |
 |---|---|---|---|
-| customer-detail.html + customer-list.mobile.html + customer-detail.mobile.html | customer | CustomerMasterDetailView | MasterDetailLayout<Customer> |
-| customer-list.html | customer | CustomerListView | ListingBundle<Customer> |
-| customer-new.html + customer-new.mobile.html | customer | NewCustomerView | EntityCreationForm |
+| customer-detail.html + customer-detail.mobile.html | customer | CustomerDetailView | EntityDetailView<Customer> |
+| customer-list.html + customer-list.mobile.html | customer | CustomerListView | EntityListView<Customer> |
+| customer-new.html + customer-new.mobile.html | customer | CustomerFormView | EntityFormView<Customer> |
 ```
 
 ### Step 2: Infer entities
@@ -254,16 +255,17 @@ The table below is the authoritative quick reference; `html-mapping.md` contains
 | Appbar (brand + search + user chip + notifications) | `AppShellLayout.builder().navbarBrand(...).search(...).user(...).notifications(...).configure(this)` — `.user(...).menu(...)` renders but does not wire clicks; build a working Sign out action and language switcher via `customizeEnd(...)`, see [`../holon-vaadin-flow-ui/references/app-shell-defaults.md`](../holon-vaadin-flow-ui/references/app-shell-defaults.md) |
 | Side navigation | `Components.sideNav().withItem("Label", VaadinIcon.X, View.class).build()` inside `AppShellLayout` |
 | Breadcrumb | `Components.breadcrumb().item("CRM", HomeView.class).item("Customers").build()` |
-| Tab bar | `Components.tabSheet().tab("Overview", content).tab("Orders", orders).build()` or `Components.lazyTabs()` |
-| Desktop master-detail (list + detail panel) + matching mobile files | **Single** `Components.masterDetail(T.class)` → `MasterDetailLayout<T>` with `.withMobileSheet(Sheet.Side.BOTTOM)` — see Step 1b |
-| Standalone full-page data table / grid | `Components.listing(T.class).fetch(...).columns(...).search(...).build()` → `ListingBundle<T>` |
-| Mobile card rows (differ from desktop columns) | `.mobileViewColumn(LitRendererBuilder.<T>gridCell()...)` on the `ListingBundle` or master listing (add the sub-builder's bundled `@StyleSheet`, e.g. `context://grid-cell.css`) |
-| Detail / edit form | `EntityFormPanel.bean(T.class)...build()` + `form.setBean()` / `form.getBean()` — **never** assemble `FormLayout` + individual `Input` fields manually |
-| Multi-section creation form with sticky save bar | `Components.entityCreationForm()...build()` → `EntityCreationForm` with `Components.formStepCard()` per section |
-| Text / number / date / boolean field **inside a form** | Declare on the bean with `@Caption` + Jakarta Bean Validation constraints; `EntityFormPanel` renders it automatically |
-| Dropdown / combobox inside a form (user-managed options) | Infer a lookup entity (e.g. `Industry`, `Country`) → create bean + service; bind via `.bind("fieldId", Input.singleSelect(Long.class).items(...).build())` inside `EntityFormPanel` |
+| Tab bar | detail screen: `.overviewTabLabel("Overview").tab("Orders", item -> panel)`; free-standing: `Components.tabSheet()` or `Components.lazyTabs()` |
+| Desktop master-detail (list + detail panel) + matching mobile files | **One** `EntityListView` + `EntityDetailView` pair: `Components.entityList(T.class)` and `Components.entityDetail(new <E>ListView(service).define())` — see Step 1b |
+| Standalone full-page data table / grid | `EntityListView` (`.rows/.count/.positionOf`, `.columns(...)` in `DesktopListPresentation`); a table embedded in a screen part is `Components.listing(T.class)` in a `panel` |
+| Mobile card rows (differ from desktop columns) | `PhoneListPresentation.mediaRows(x -> MediaRow.avatar(...), MediaPresentation.THUMBNAIL)` |
+| Detail section / facts card | `panel(title, x -> Components.keyValueList().asFields().addItem(...), (x, p) -> p.actions(editBtn))`; nothing bare in a tab |
+| Edit / create form | `EntityFormView.defineShared()` — `formStep(...)`, `saveEntity`; a form inside a screen part is `EntityFormPanel.bean(T.class)` in a `panel` — **never** assemble `FormLayout` + individual `Input` fields manually |
+| Multi-section creation form with sticky save bar | `EntityFormView` with one `formStep(title, subtitle, ...)` per section (the builder provides the stepper and save bar) |
+| Text / number / date / boolean field **inside a form** | Declare on the bean with `@Caption` + Jakarta Bean Validation constraints; the form step renders it from `fields(...)` |
+| Dropdown / combobox inside a form (user-managed options) | Infer a lookup entity (e.g. `Industry`, `Country`) → create bean + service; the step uses `choices("fieldId", ...)`; in an `EntityFormPanel` bind `Input.singleSelect(Long.class).items(ids).itemLabelGenerator(...)` |
 | All other dropdowns / selects | All categorical values come from a lookup entity — there are no code-owned enums for domain values; always create a lookup table and service |
-| Toggle / switch inside a form | `.bind("active", Input.boolean_().styleName("switch").build())` inside `EntityFormPanel` |
+| Toggle / switch inside a form | `.bind("active", Input.switch_().build())` inside `EntityFormPanel` |
 | Standalone text input (search bar, filter) | `Input.string().label(Localizable.of("...","...")).build()` |
 | Standalone number input (filter toolbar) | `Input.number(BigDecimal.class).label(Localizable.of("...","...")).build()` |
 | Standalone date input (filter toolbar) | `Input.localDate().label(Localizable.of("...","...")).build()` |
@@ -273,9 +275,9 @@ The table below is the authoritative quick reference; `html-mapping.md` contains
 | Secondary / cancel button | `Components.button().text(Localizable.of("...","...")).secondary().onClick(...).build()` |
 | Ghost / tertiary button | `Components.button().text(Localizable.of("...","...")).tertiary().onClick(...).build()` |
 | Icon-only button | `Components.button().icon(VaadinIcon.X).icon().ariaLabel(Localizable.of("...","...")).build()` |
-| Success toast notification | `NotificationUtil.notificationSuccess(Localizable.of("...","..."))` |
-| Error toast notification | `NotificationUtil.notificationError(Localizable.of("...","..."))` |
-| Warning toast notification | `NotificationUtil.notificationWarning(Localizable.of("...","..."))` |
+| Success toast notification | `Components.notification().text(Localizable.of("...","...")).success().open()` |
+| Error toast notification | `Components.notification().text(Localizable.of("...","...")).error().open()` |
+| Warning toast notification | `Components.notification().text(Localizable.of("...","...")).warning().open()` |
 | Confirmation dialog | `Components.alertDialog().title(...).description(...).confirmButton(...).cancelButton().open()` |
 | Inline alert / banner | `Components.alert(Alert.Variant.WARNING).title(...).description(...).build()` |
 | File upload | ⚠️ No Holon equivalent — **stop and ask the developer** what component to use |
@@ -301,8 +303,8 @@ and record its mapping status.
 |---|------------------------|--------------------------|----------|
 | 1 | Appbar (brand, search, user chip) | `AppShellLayout` | Full |
 | 2 | Side navigation | `Components.sideNav()` | Full |
-| 3 | Master list panel | `MasterDetailLayout` | Full |
-| 4 | Detail form — Account & terms card | `EntityFormPanel` | Full |
+| 3 | Master list panel | `EntityDetailView` master pane (`entityDetail(list)`) | Full |
+| 4 | Detail form — Account & terms card | `panel` with `KeyValueList` (Edit in the panel header) | Full |
 | 5 | Status filter chips | `Input.singleSelect()` toolbar | Full |
 | 6 | Dark 360° summary strip with gradient | Plain `Div` (structure only) | Partial — gradient/animation not reproduced; recorded as a library gap |
 | 7 | AR aging progress bar | ⚠️ No Holon equivalent | Manual — stop and ask |
@@ -342,7 +344,7 @@ and record its mapping status.
 - Use the component styling the library provides, and its variants and semantic builders (`.primary()`, `.error()`, ...). **Write no CSS** - see `rules/holon-stack.md`, "UI source".
 - Load Lumo via `@StyleSheet(Lumo.STYLESHEET)` on the `AppShellConfigurator` class — **not** via the deprecated `@Theme` annotation. Add no other stylesheet except one the library ships (`context://...`).
 - A mockup colour, font, spacing or shadow the library cannot express is **not** translated to CSS; list it as a library gap in the Step 8 report.
-- Responsive behaviour comes from the component APIs (`ResponsiveDiv`, `FormLayout.responsiveSteps(...)`, `MasterDetailLayout`, `mobileViewColumn`); a layout they cannot express is a library gap, not a reason for `@media` rules.
+- Responsive behaviour comes from the screen builders' presentations (`DesktopListPresentation`, `PhoneListPresentation`, the detail and form presentations); a layout they cannot express is a library gap (stop and ask), not a reason for `@media` rules.
 
 ### Step 7: Implement (same layers as `/use-case-implement`)
 
@@ -355,7 +357,7 @@ Produce, in order:
 3. **Service** — Datastore-backed service class (Context-wired) — in `com.example.<app>.<feature>.service`
 4. **Security** — `Realm` bootstrap with inferred roles / permissions
 5. **Migrations** — Flyway `V*.sql` for the inferred entity model + auth schema scaffold
-6. **Views** — Holon Vaadin Flow views (`@Route`, `MasterDetailLayout` / `ListingBundle` / `EntityCreationForm`, `EntityFormPanel`, Holon Auth guards, all strings via `Localizable.of(...)`) — in `com.example.<app>.<feature>.views`; before emitting each view confirm its Holon component against Step 4
+6. **Views** — Holon Vaadin Flow screens (`@Route`, `EntityListView` / `EntityDetailView` / `EntityFormView` via the screen builders, parts in `panel`s, Holon Auth guards, all strings via `Localizable.of(...)`) — in `com.example.<app>.<feature>.views`; before emitting each view confirm its Holon component against Step 4
 7. **I18N** — Holon i18n message resources for all extracted UI copy (`messages.properties`)
 
 ### Step 7b: Seed demo data + mandatory visual verification (blocking)

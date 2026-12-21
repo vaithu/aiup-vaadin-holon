@@ -288,34 +288,78 @@ public class CountryService {
 
 ### A service the screen builders read from
 
-When the feature has a list, detail or form screen (`holon-vaadin-flow-ui`), the service extends
-`com.iyensoft.vaadin.flow.spring.EntityService<T>` (`iyen-spring`) and declares only what is specific to the entity.
-The base class supplies the lazy reads, `save` with its permission check, and the cached counts; **never override
-`save`**.
+When the feature has a list, detail or form screen (`holon-vaadin-flow-ui`), the service is a **standalone Spring
+service over `BeanDatastoreHelper`** with the methods the screen builders bind to. There is no `EntityService` base
+class and no `iyen-spring` module in the library any more: do not extend or import one.
+
+The names the service uses live once, in the entity's Model (the only place a property name is a string):
 
 ```java
-@Service
-public class CustomerService extends EntityService<Customer> {
+public interface CustomerModel {
 
-    public CustomerService(Datastore datastore) {
-        super(datastore, Customer.class, DataTarget.named("customer"));
-    }
+    BeanPropertySet<Customer> PROPERTY_SET = BeanPropertySet.create(Customer.class);
 
-    @Override protected QuerySort defaultSort() { return CustomerModel.NAME.asc(); }
-    @Override protected QueryFilter search(String text) { return CustomerModel.NAME.containsIgnoreCase(text); }
-    @Override protected String resource() { return "customers"; }  // same name as the form's .resource(...) and the list's .requires(...)
-    @Override protected void beforeSave(Customer c) { /* derive defaults; UC-XXX BR-YYY when a rule */ }
+    NumericProperty<Long> ID = PROPERTY_SET.propertyNumeric("id");
+    StringProperty NAME = PROPERTY_SET.propertyString("name");
 }
 ```
 
-- **Permission:** `save` requires `<resource>:CREATE` (id null) or `:UPDATE` through `AccessPolicy`, whatever the UI
-  showed. `AccessPolicy` is installed once and, in a holon-saas project, asks the tenant permission engine (see
-  `screen-builders.md`, "Permissions"). Do not repeat the check in the service, and use `@RequiresPermission` (holon-saas
-  aspect) only on operations that are not create/update (approve, export).
-- **Write path:** the default `persist(T)` merges through the entity manager (library code, not project code). A service that
-  prefers `BeanDatastoreHelper` overrides `persist(T)` only: `return helper.save(e).getResult().orElse(e);`.
-- **Tenant isolation:** schema-per-tenant routing already scopes every query to the tenant. The kept counts are scoped by
-  `EntityService.useCacheScope(...)`, installed once at startup in a holon-saas project (see `screen-builders.md`).
+```java
+@Service
+@Transactional(readOnly = true)
+public class CustomerService {
+
+    // Column and property names live once, in CustomerModel (PROPERTY_SET.propertyString("name") ...); never a string here
+    private static final StringProperty NAME = CustomerModel.NAME;
+    private static final NumericProperty<Long> IDENTIFIER = CustomerModel.ID;
+    private static final String RESOURCE = "customers";   // same name as the form's .resource(...) and the list's .requires(...)
+
+    private final BeanDatastoreHelper<Customer> customers;
+
+    public CustomerService(Datastore datastore) {
+        this.customers = BeanDatastoreHelper.of(datastore, Customer.class);
+    }
+
+    /** One chunk in the order the list asks for; the list binds it with .rows(service::fetch). */
+    public Stream<Customer> fetch(int offset, int limit, String text, QueryFilter filter, QuerySort sort) {
+        return customers.findStableSlice(limit, offset, withSearch(text, filter), sort == null ? NAME.asc() : sort)
+                .toList().stream();
+    }
+
+    /** .count(service::count): null filter = all rows. */
+    public long count(QueryFilter filter) { return filter == null ? customers.count() : customers.count(filter); }
+
+    /** .positionOf(service::positionOf): rows before the item in the list's order, one COUNT; null = unknown. */
+    public Integer positionOf(Customer item, String text, QueryFilter filter, QuerySort sort) {
+        long index = customers.positionOf(item, withSearch(text, filter), sort == null ? NAME.asc() : sort);
+        return index < 0 ? null : (int) Math.min(index, Integer.MAX_VALUE);
+    }
+
+    public Optional<Customer> findById(Long id) { return customers.findOne(IDENTIFIER.eq(id)); }
+    public Optional<Customer> findFirst() { return customers.findStableSlice(1, 0, null, NAME.asc()).findFirst(); }
+
+    @Transactional
+    public Customer save(Customer c) {
+        AccessPolicy.current().require(AccessPolicy.key(RESOURCE, c.getId() == null ? AccessPolicy.CREATE : AccessPolicy.UPDATE));
+        // derive defaults here; UC-XXX BR-YYY when a rule
+        return customers.save(c).getResult().orElse(c);
+    }
+
+    private static QueryFilter withSearch(String text, QueryFilter filter) {
+        if (text == null || text.isBlank()) { return filter; }
+        QueryFilter match = NAME.containsIgnoreCase(text);
+        return filter == null ? match : match.and(filter);
+    }
+}
+```
+
+- **Permission:** the service enforces it. `save` requires `<resource>:CREATE` (id null) or `:UPDATE` through
+  `AccessPolicy.current().require(...)`, whatever the UI showed. `AccessPolicy` is installed once and, in a holon-saas
+  project, asks the tenant permission engine (see `screen-builders.md`, "Permissions"). Use `@RequiresPermission`
+  (holon-saas aspect) on operations that are not create/update (approve, export).
+- **Paging:** order by the sort made total by the id so `fetch` and `positionOf` agree; never load all rows.
+- **Tenant isolation:** schema-per-tenant routing already scopes every query to the tenant. If the service caches
+  counts, key that cache by tenant.
 
 Imports: `com.holonplatform.core.datastore.Datastore`,
 `com.holonplatform.core.datastore.beans.BeanDatastore`,

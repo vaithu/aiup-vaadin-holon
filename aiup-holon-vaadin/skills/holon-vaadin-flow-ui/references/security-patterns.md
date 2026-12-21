@@ -50,8 +50,8 @@ public AccountProvider accountProvider(Datastore datastore) {
     return accountId -> {
         // Query the account from the datastore
         return datastore.query()
-            .target(DataTarget.named("app_account"))
-            .filter(DataPath.create("username").eq(accountId))
+            .target(AppAccountModel.TARGET)
+            .filter(AppAccountModel.USERNAME.eq(accountId))
             .findOne(BeanProjection.of(AppAccount.class))
             .map(row -> Account.builder(accountId)
                 .enabled(true)

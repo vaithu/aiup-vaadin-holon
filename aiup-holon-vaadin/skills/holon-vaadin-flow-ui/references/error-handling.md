@@ -17,14 +17,14 @@ EntityFormPanel<Bill> form = EntityFormPanel.bean(Bill.class)
     .saveButton(btn -> btn.text("Save bill"), bill -> {
         try {
             svc.save(bill);
-            NotificationUtil.notificationSuccess("Bill saved.");
+            Components.notification().text("Bill saved.").success().open();
             Navigator.get().navigateTo(BillListView.class);
         } catch (ValidationException e) {
             // Show all field-level validation errors in a toast
-            NotificationUtil.notificationError(e);
+            Components.notification().error(e).open();
         } catch (Exception e) {
             log.error("Unexpected error saving bill", e);
-            NotificationUtil.notificationError("An unexpected error occurred. Please try again.");
+            Components.notification().text("An unexpected error occurred. Please try again.").error().open();
         }
     })
     .cancelButton(btn -> btn.text("Cancel"),
@@ -32,7 +32,7 @@ EntityFormPanel<Bill> form = EntityFormPanel.bean(Bill.class)
     .build();
 ```
 
-> `NotificationUtil.notificationError(ValidationException)` iterates the violation list
+> `Components.notification().error(ValidationException)` iterates the violation list
 > and formats each field name + message as a single error toast. Always prefer this overload
 > over building the message string manually.
 
@@ -54,7 +54,7 @@ EntityFormPanel<Bill> form = EntityFormPanel.bean(Bill.class)
     .saveButton(btn -> btn.text("Save"), bill -> {
         try {
             svc.save(bill);
-            NotificationUtil.notificationSuccess("Bill saved.");
+            Components.notification().text("Bill saved.").success().open();
             Navigator.get().navigateTo(BillListView.class);
         } catch (DataAccessException e) {
             if (isVersionConflict(e)) {
@@ -72,7 +72,7 @@ EntityFormPanel<Bill> form = EntityFormPanel.bean(Bill.class)
                 svc.findById(bill.getId()).ifPresent(form::setBean);
             } else {
                 log.error("Datastore error saving bill {}", bill.getId(), e);
-                NotificationUtil.notificationError("Failed to save. Please try again.");
+                Components.notification().text("Failed to save. Please try again.").error().open();
             }
         }
     })
@@ -218,7 +218,7 @@ public void beforeEnter(BeforeEnterEvent event) {
 
 ## Pre-Emit Checklist (error handling)
 
-- [ ] Save callbacks in `EntityFormPanel` catch `ValidationException` and call `NotificationUtil.notificationError(e)` — not a generic string
+- [ ] Save callbacks in `EntityFormPanel` catch `ValidationException` and call `Components.notification().error(e).open()` — not a generic string
 - [ ] Save callbacks catch `DataAccessException`; version-conflict cases show an alert dialog + reload the form bean; do NOT silently overwrite
 - [ ] Service methods do NOT catch exceptions — let them propagate to the view
 - [ ] A `NotFoundView` implementing `HasErrorParameter<NotFoundException>` exists in `shared`

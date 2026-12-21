@@ -341,7 +341,7 @@ All UI components come from `com.holon-platform.vaadin` — never raw Vaadin cor
 | Data grid | `Components.listing(T.class)` → `ListingBundleBuilder<T>` |
 | Entity form | `EntityFormPanel.bean(T.class)` |
 | Button | `ButtonBuilder.create().primary()` / `.secondary()` / `.error()` |
-| Notification | `NotificationUtil.notificationSuccess(...)` / `NotificationUtil.notificationError(...)` |
+| Notification | `Components.notification().text(...).success().open()` / `.error().open()` |
 | Navigation | `Navigator.get().navigateTo(MyView.class)` |
 
 ```java

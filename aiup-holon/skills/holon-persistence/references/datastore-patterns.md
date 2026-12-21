@@ -53,7 +53,7 @@ public interface BillModel {
     StringProperty               VENDOR_NAME  = PROPERTY_SET.propertyString("vendorName");
     StringProperty               INVOICE_NO   = PROPERTY_SET.propertyString("invoiceNumber");
     TemporalProperty<LocalDate>  INVOICE_DATE = PROPERTY_SET.propertyTemporal("invoiceDate");
-    PathProperty<BigDecimal>     TOTAL_AMOUNT = PROPERTY_SET.property("totalAmount", BigDecimal.class);
+    NumericProperty<BigDecimal>  TOTAL_AMOUNT = PROPERTY_SET.propertyNumeric("totalAmount");
     StringProperty               STATUS       = PROPERTY_SET.propertyString("status");
 
     // Subset property sets for UI listing / form views.
@@ -368,7 +368,7 @@ Optional<Bill> one = helper.getDatastore()
 // Restrict to specific paths only (partial load):
 helper.getDatastore()
     .query(BillModel.TARGET)
-    .stream(BeanProjection.of(Bill.class, BillModel.PROPERTY_SET.property("status")));
+    .stream(BeanProjection.of(Bill.class, BillModel.STATUS));
 ```
 
 ---
@@ -721,17 +721,17 @@ Declare them on the bean field via `@Converter` or on a standalone `PathProperty
 import com.holonplatform.core.property.PropertyValueConverter;
 
 // Boolean stored as 0/1 integer in the database:
-PathProperty<Boolean> ACTIVE = PathProperty.create("active", Boolean.class)
+BooleanProperty ACTIVE = BooleanProperty.create("active")
     .converter(PropertyValueConverter.numericBoolean(Integer.class));
 
 // java.util.Date stored without time component:
-PathProperty<java.util.Date> CREATED = PathProperty.create("created_date", java.util.Date.class)
+TemporalProperty<java.util.Date> CREATED = TemporalProperty.create("created_date", java.util.Date.class)
     .temporalType(TemporalType.DATE);     // must set TemporalType for Date/Calendar
 
 // NOTE: Java enum types must NOT be used for domain values — categorical fields (status, type,
 // tier, category, etc.) must be represented as Long FK references to lookup tables.
-// Bind each field as a creatable combobox: Input.singleSelect(Long.class).items(svc.findAll(), ...)
-//   .allowCustomValues(true).onCustomValueSet(v -> { Long id = svc.findOrCreate(v); ... })
+// Bind each field as a creatable combobox: Input.singleSelect(Long.class).items(ids).itemCaptionGenerator(names::get)
+//   .allowCustomValue(true).withCustomValueSetListener(v -> { Long id = svc.findOrCreate(v); ... })
 
 // ── findOrCreate pattern for creatable lookup comboboxes ─────────────────────────────────────
 // Every lookup service must expose a findOrCreate(String label) method.
@@ -772,7 +772,7 @@ PathProperty<java.util.Date> CREATED = PathProperty.create("created_date", java.
 // }
 
 // Custom inline converter:
-PathProperty<Integer> PRIORITY = PathProperty.create("priority", Integer.class)
+NumericProperty<Integer> PRIORITY = NumericProperty.integerType("priority")
     .converter(String.class,
         v -> (v != null) ? Integer.parseInt(v) : null,   // fromModel (DB string → Java int)
         v -> (v != null) ? String.valueOf(v) : null);    // toModel (Java int → DB string)

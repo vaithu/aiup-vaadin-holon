@@ -180,9 +180,9 @@ idioms over raw Vaadin or Spring alternatives:
 - **Persistence:** Holon `Datastore` and `BeanDatastoreHelper`, with Flyway
   owning the schema. JPA is a justified fallback only where Holon JDBC cannot
   express the required query.
-- **UI:** Holon Vaadin Flow components and patterns such as `ListingBundle`
-  and `EntityPanelForm`; use raw Vaadin only when no Holon equivalent exists
-  and the fallback is justified.
+- **UI:** Holon Vaadin Flow screen builders and components (`Components.entityList/entityDetail/entityForm`,
+  `ListingBundle`, `EntityFormPanel`). No raw Vaadin components, no new component classes and no CSS written; when
+  the library cannot express a need, the agent stops and asks the developer.
 - **Security:** Holon Auth, not Spring Security.
 - **Dependency injection:** constructor injection; prefer Holon `Context`
   where appropriate. Avoid field injection with `@Autowired`.

@@ -10,21 +10,23 @@ from one declaration. Never write a phone-only tree, never `VerticalLayout`/`Div
 
 | Screen | Builder (always via `Components`) | Route class | Pattern in the library |
 |---|---|---|---|
-| browse, search, filter many records | `Components.entityList(Type.class, dataSource)` | `EntityListView<T>` | `list.md` |
-| one record, its facts and actions | `Components.entityDetail(listDefinition)` | `EntityDetailView<T>` | `detail.md` |
-| create and edit a record | `EntityFormDefinition.of(...)` / `Components.entityForm(Type.class, Type::new)` | `EntityFormView<T>` | `form.md` |
+| browse, search, filter many records | `Components.entityList(Type.class)` + `.rows(...)`, `.count(...)`, `.positionOf(...)` | `EntityListView<T>` | `list.md` |
+| one record, its facts and actions | `Components.entityDetail(listBuilder)` (or `entityDetail(Type.class)`) | `EntityDetailView<T>` | `detail.md` |
+| create and edit a record | `Components.entityForm(Type.class, Type::new)` (shared definition via `defineShared()`) | `EntityFormView<T>` | `form.md` |
 | document lines, week grid | `s.lines(...)`, `s.weekGrid(...)` in a form step | | `lines.md`, `week-grid.md` |
 | report listing with section/total rows | `Components.listing(...)` with `rowVariants`, `summaryFooter` | | `README.md` |
 | threshold / budget rows | `Components.thresholdListing()` | | `list.md` |
 
-Each route class is `final`, carries `@Route(..., layout = MainLayout.class)`, and declares its screen in a
-`static definition(service)` method passed to `super(definition(service))`. The detail reuses the list's
-`definition(...)` for its master pane; the form names its list. Navigation is by real routes
+Each route class is `final`, carries `@Route(..., layout = MainLayout.class)`, takes its service by constructor and
+declares its screen by overriding `define()` (list, detail) or `defineShared()` (form); there is no static
+`definition(service)` any more. The detail reuses the list for its master pane
+(`Components.entityDetail(new <E>ListView(service).define())`); the form names its list. Navigation is by real routes
 (`.route(ListView.class)`, `.detail(DetailView.class)`, `.create(label, FormView.class)` or the form definition).
 
 ## Data source — always lazy
 
-The list reads through `EntityListBuilder.DataSource<T>` (in `iyen-core`):
+The list is bound with three method references, `.rows(service::fetch).count(service::count).positionOf(service::positionOf)`
+(`EntityListBuilder.Rows<T>` and `Locator<T>` in `iyen-core`); the service matches these signatures:
 
 ```java
 Stream<T> fetch(int offset, int limit, String text, QueryFilter filter, QuerySort sort);
@@ -32,18 +34,12 @@ long count(QueryFilter filter);
 Integer positionOf(T item, String text, QueryFilter filter, QuerySort sort); // one indexed COUNT, null = unknown
 ```
 
-- The entity service of the feature (`<feature>.service`, built by `/holon-persistence`) implements it. `fetch` pages with
-  `restrict(limit, offset)`, orders by `sort` (default sort when null) **made total by the id** so paging and
-  `positionOf` agree, and combines the search text with `filter`. Never load all rows.
-- **Base class: `com.iyensoft.vaadin.flow.spring.EntityService<T>`** (module `com.iyensoft.vaadin:iyen-spring`, depends on
-  `iyen-core`, Spring TX and JPA). A feature service extends it, passing `(Datastore, Bean.class, DataTarget.named("<entity>"))`,
-  and declares only `defaultSort()`, `search(String)`, optional `beforeSave(T)` and `resource()` (the permission name,
-  default the lower-case class name). It supplies `fetch`, `count` (the unfiltered count is cached a few seconds),
-  `count(key, filter)` for KPI cards, `positionOf`, `findById`, `findFirst`, and `save` (enforces
-  `<resource>:CREATE|UPDATE` through `AccessPolicy`, then `persist(T)`, which merges by default). **Never override `save`**; to
-  write through `BeanDatastoreHelper`, override `persist(T)` only (`holon-persistence` Step 5). Add the dependency
-  explicitly; it is not pulled in by `iyen-core`. Queries of your own still use `BeanDatastoreHelper`.
-- Reads of the list header, KPI cards and summaries use a bounded `count(filter)` query, never a row total.
+- The service is a **standalone Spring service over `BeanDatastoreHelper`** (`<feature>.service`, built by
+  `/holon-persistence`); there is no `EntityService` base class in the library any more (`iyen-spring`'s
+  `EntityService<T>` was removed), so do not extend or import one. `fetch` pages with `restrict(limit, offset)`, orders
+  by `sort` (a default sort when null) **made total by the id** so paging and `positionOf` agree, and combines the
+  search text with `filter`. It also offers `findById`, `findFirst` (initial detail item) and `save`. Never load all rows.
+- Reads of the list header, KPI cards and summaries use a bounded `count(filter)` query (or grouped counts), never a row total.
 
 ## Screen elements a list declares
 
@@ -51,7 +47,7 @@ Integer positionOf(T item, String text, QueryFilter filter, QuerySort sort); // 
 |---|---|
 | title (navigation label) | `.title("Customers")` — metadata, not visible content |
 | header | `.header(total -> Components.materialHeader().breadcrumb(...).headline(...).subtitle(...).build())` — fresh `MaterialHeader` per render |
-| filter chips with counts | `.filter("All", null)`, `.filter("Active", STATUS.eq("Active"))` |
+| filter chips with counts | `.chips("All", null)`, `.chips("Active", STATUS.eq("Active"))` |
 | desktop table | `.columns("a", "b")`, `.columnHeader(prop, text)`, `.columnStyler(...)`, `.pageSize(n)` |
 | search | `.searchPrompt(text)`, `.phoneSearchPrompt(text)` |
 | KPI cards (desktop) | `.stats(() -> Responsive.statRow(tile(...), ...).build())`; phone gets the subtitle summary |
@@ -69,12 +65,18 @@ records, and show it as a plain `statusBadge(value)` on the detail. Counts use `
 
 ## Detail
 
-`Components.entityDetail(ListView.definition(service))` with `.lookup(id -> service.findById(...))`, `.initial(...)`,
-`.breadcrumb(...)`, `.header(item -> MaterialHeader...)`, `.hero(item -> Components.heroStrip()...)`,
-`.panel(title, item -> Components.keyValueList().asFields().addItem(label, value))`, `.overviewTab("Overview")`,
+`Components.entityDetail(new <E>ListView(service).define())` with `.entityLookup(id -> service.findById(...))`,
+`.initialEntity(service::findFirst)`, `.masterHeading(...)`, `.masterRowContent(...)`, `.breadcrumbPrefix(...)`,
+`.header(item -> MaterialHeader...)`, `.heroStrip(item -> Components.heroStrip()...)`,
+`.panel(title, item -> content[, (item, p) -> p.actions(button)])`, `.overviewTabLabel("Overview")`,
 `.tab("Activity", item -> component)` (declare **at least one tab**, otherwise there is no tab bar and no Overview),
-`.tile(icon, label, handler)` (phone), `.action/.primaryAction/.iconAction` (desktop), `.menuAction(...)`,
-`.decision(label, icon, tone, handler)` (at most two), `.cover(...)`, `.footer(...)`, `.editForm(FormDefinition)`.
+`.action(label, icon, handler)` / `.action(ActionType, label, icon, [tone,] handler)`, `.coverMedia(...)`,
+`.detailFooter(...)`, `.editFormDefinition(new <E>FormView(service).defineShared())`. These names are the ones in
+`EntityDetailConfigurator` (the older `.lookup/.initial/.hero/.overviewTab/.cover/.footer/.editForm` no longer exist).
+**Nothing sits bare in a tab:** a tab body is one or more panels (a `KeyValueList`, a listing or the timeline each in a
+`panel`), and a panel's actions go in its header via `(item, p) -> p.actions(...)`, never under the content.
+The phone `.tile(...)`, `.primaryAction/.iconAction`, `.menuAction` and `.decision(...)` names are carried over and
+not re-checked against `EntityDetailConfigurator`.
 Tabs mount only the selected content; keep persistent state in the entity or service. Visibility overloads
 (`visibleFor`) are presentation only: the service still enforces authorisation.
 
@@ -85,7 +87,7 @@ Totals: `TotalsCard` (no `Components` factory) with `addRow(label, value, Totals
 ```java
 EntityFormDefinition.of(Customer.class, Customer::new, form -> form
         .label("customer")
-        .list(CustomerListView.definition(service))
+        .list(new CustomerListView(service).define())
         .defaults(c -> c.setStatus("Lead"))
         .step("Details", "Who they are", s -> s.fields("name", "email"))
         .step("Terms", "How they pay", s -> s.choices("currency", List.of(...)).toggle("active", "Active")))
@@ -125,18 +127,16 @@ The builders show New/Edit by `AccessPolicy` (`iyen-core`, permission `<resource
 truth:
 
 ```java
-// once, at startup (shared package). holon-saas: tenant permission engine and tenant-scoped counts.
+// once, at startup (shared package). holon-saas: the tenant permission engine.
 @Bean ApplicationRunner accessWiring(TenantPermissionService permissions) {
-    return args -> {
-        AccessPolicy.use(permissions::currentUserHasPermission);
-        EntityService.useCacheScope(() -> TenantContext.currentTenantId().orElse(""));
-    };
+    return args -> AccessPolicy.use(permissions::currentUserHasPermission);
 }
 ```
 
-A project without holon-saas asks Holon `AuthContext.isPermitted(permission)` instead and installs no cache scope. Keep
-`@Authenticate` / `@RolesAllowed` on every route class. The UI only mirrors the policy; the base `EntityService.save`
-enforces it. **Without `useCacheScope` a multi-tenant app shows one tenant the cached counts of another.**
+A project without holon-saas asks Holon `AuthContext.isPermitted(permission)` instead. Keep `@Authenticate` /
+`@RolesAllowed` on every route class. The UI only mirrors the policy; **the service must enforce it on `save`**
+(there is no base class doing it for you, and the `EntityService.useCacheScope` tenant cache scope no longer exists:
+if the service caches counts, key the cache by tenant so one tenant never sees another's counts).
 
 ## Fallback
 

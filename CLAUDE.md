@@ -137,11 +137,12 @@ only for specs whose status claims completion.
 - **Domain:** plain JavaBean with `@DataPath` / `@Identifier` — **never** `PropertyBox`
 - **Property set:** `BeanPropertySet<T>` — never raw `PropertySet`
 - **Persistence:** Holon **JPA** `Datastore` through `BeanDatastore` and `BeanDatastoreHelper` (starter `holon-datastore-jpa-spring-boot`); raw Spring Data JPA or `EntityManager` only when `BeanDatastoreHelper` cannot express it, justified inline. The JDBC datastore is not used.
-- **UI:** `Components.input.*`, `PropertyListing`, `PropertyForm`, `form.setBean()` / `form.getBean()`
+- **UI:** `Input.*`, `PropertyListing`, `PropertyForm`, `form.setBean()` / `form.getBean()`
 - **Security:** Holon Auth (`AuthContext`, `Realm`, `Authenticator`, `@Authenticate`, `@RolesAllowed`, `Permission`) — not Spring Security, except the named `holon-saas` carve-out in `rules/holon-stack.md`
 - **DI:** prefer Holon `Context`; `@Autowired` is banned — inject via constructors
 - **Spring stereotype:** `@SpringBootApplication` always permitted; `@Service` / `@Component` / `@Repository` allowed only when a class needs Spring lifecycle (`@Transactional`, `@EventListener`, `@Scheduled`)
-- **Fallback policy:** raw Vaadin or Spring allowed only when Holon has no equivalent, justified inline with `// FALLBACK: no Holon equivalent for <thing>`
+- **UI source:** every component and every style comes from the Holon Vaadin Flow library (`holon-vaadin-flow`, `iyen-core`). No raw Vaadin core component (`com.vaadin.flow.component.*`), no new component class, no CSS written, no colour/font/spacing hard-coded in Java. When the library cannot express a UI need, **stop and ask the developer**; the gap is closed in the library, not the application, and a `// FALLBACK:` comment is not the way out (see `rules/holon-stack.md`, "UI source")
+- **Fallback policy (non-UI only):** Spring or JPA types are allowed only when Holon has no equivalent, justified inline with `// FALLBACK: no Holon equivalent for <thing>`; a lower-level *Holon* primitive (for example `PropertyForm` instead of `EntityFormPanel`) needs `// FALLBACK: <preferred component> cannot express <thing>`
 
 ## Contribution Guidelines
 

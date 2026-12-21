@@ -58,6 +58,10 @@ import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.lang.ArchRule;
 
+import static com.tngtech.archunit.core.domain.JavaAccess.Predicates.target;
+import static com.tngtech.archunit.core.domain.JavaAccess.Predicates.targetOwner;
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.assignableTo;
+import static com.tngtech.archunit.core.domain.properties.HasName.Predicates.nameMatching;
 import static com.tngtech.archunit.library.GeneralCodingRules.NO_CLASSES_SHOULD_ACCESS_STANDARD_STREAMS;
 import static com.tngtech.archunit.library.GeneralCodingRules.NO_CLASSES_SHOULD_USE_FIELD_INJECTION;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
@@ -121,6 +125,27 @@ public class ArchitectureTest {
                     .haveFullyQualifiedName("com.vaadin.flow.i18n.I18NProvider")
                     .because("holon-stack.md: localization is Holon's LocalizationContext — "
                             + "a second mechanism means two places to add a translation to.");
+
+    @ArchTest
+    static final ArchRule noGetTranslationCalls =
+            noClasses()
+                    .should().callMethodWhere(target(nameMatching("getTranslation"))
+                            .and(targetOwner(assignableTo("com.vaadin.flow.component.Component"))
+                                    .or(targetOwner(assignableTo("com.vaadin.flow.i18n.I18NProvider")))))
+                    .because("holon-stack.md (Localization): user-visible text is Localizable.of(fallback, key) "
+                            + "or LocalizationContext.require().getMessage(key, fallback) — "
+                            + "Component.getTranslation(...) reads a second, Vaadin-only bundle.");
+
+    /**
+     * A grid that shows every row renders every row: no virtual scrolling, no lazy
+     * loading. The list screens are lazy by construction; this stops the escape.
+     */
+    @ArchTest
+    static final ArchRule noAllRowsVisible =
+            noClasses()
+                    .should().callMethodWhere(target(nameMatching("setAllRowsVisible|allRowsVisible")))
+                    .because("holon-stack.md: lists are lazy — rows(service::fetch).count(service::count). "
+                            + "allRowsVisible loads and renders the whole table.");
 
     @ArchTest
     static final ArchRule noDeprecatedThemeAnnotation =
@@ -345,8 +370,8 @@ public class TestLayerConventionsTest {
 
 ## `SourceConventionsTest.java`
 
-Two conventions cannot be expressed in bytecode: a SQL string is a constant
-ArchUnit does not expose, and a `@Fallback` reason is prose. This class reads
+Some conventions cannot be expressed in bytecode: a SQL string or a UI label is a constant
+ArchUnit does not expose, a `@Fallback` reason is prose, and CSS is not bytecode. This class reads
 `src/main/java` as text instead — the same technique the traceability sensors
 use on `docs/`.
 
@@ -372,7 +397,7 @@ import static org.junit.jupiter.api.Assertions.fail;
  * Conventions that live in the source text rather than in the bytecode.
  *
  * <p>ArchUnit reads compiled classes, where a string constant has no owner and a
- * comment does not exist. These two rules therefore read the files.
+ * comment does not exist. These rules therefore read the files.
  */
 @Tag("sensor")
 class SourceConventionsTest {
@@ -388,6 +413,28 @@ class SourceConventionsTest {
     private static final Pattern EMPTY_FALLBACK = Pattern.compile(
             "@Fallback\\s*\\(\\s*reason\\s*=\\s*\"\\s*(|n/?a|tbd|todo|none|because)\\s*\"",
             Pattern.CASE_INSENSITIVE);
+
+    /** A user-visible string written inline: .label("Name"), .title("..."), .text("..."). */
+    private static final Pattern RAW_UI_LITERAL = Pattern.compile(
+            "\\.(label|title|heading|caption|placeholder|text|description|tooltip|ariaLabel|helperText"
+                    + "|errorMessage)\\(\\s*\"[^\"]+\"");
+
+    /** The marker that excuses a line: text that is deliberately not translated (a product name, an id). */
+    private static final String NO_I18N = "NO-I18N";
+
+    /** :focus-visible with its outline removed, across lines. */
+    private static final Pattern FOCUS_VISIBLE_SUPPRESSED = Pattern.compile(
+            ":focus-visible\\s*\\{[^}]*outline\\s*:\\s*(none|0)\\b", Pattern.DOTALL);
+
+    private static final List<Path> STYLE_ROOTS = List.of(
+            Path.of("src", "main", "resources"), Path.of("src", "main", "frontend"), Path.of("frontend"));
+
+    /** A fetch/rows callback that reads the whole table: .fetch(q -> svc.findAll()), .rows(svc::findAll). */
+    private static final Pattern UNBOUNDED_FETCH = Pattern.compile(
+            "\\.(fetch|rows)\\([^;]*(findAll\\(\\s*\\)|::findAll\\b)");
+
+    /** setItems(list) hands the component every row up front. */
+    private static final Pattern SET_ITEMS = Pattern.compile("\\.setItems\\(");
 
     @Test
     void theSourceTreeIsDiscovered() {
@@ -411,6 +458,53 @@ class SourceConventionsTest {
                 "The reason must name what Holon could not do — it is the only part of a "
                         + "fallback a reviewer can judge.",
                 matches(EMPTY_FALLBACK, false));
+    }
+
+    @Test
+    void noUserVisibleTextWrittenInline() throws IOException {
+        report("User-visible strings written inline instead of localized",
+                "holon-stack.md (Localization): pass Localizable.of(fallback, key) — or put @Caption "
+                        + "on the bean field — so the text has a key in the bundle. Add // " + NO_I18N
+                        + " to a line that is deliberately not translated (a product name).",
+                matches(RAW_UI_LITERAL, false).stream().filter(l -> !l.contains(NO_I18N)).toList());
+    }
+
+    @Test
+    void noFocusIndicatorSuppressed() throws IOException {
+        List<String> found = new ArrayList<>();
+        for (Path root : STYLE_ROOTS) {
+            if (!Files.isDirectory(root)) {
+                continue;
+            }
+            try (Stream<Path> files = Files.walk(root)) {
+                for (Path file : files.filter(p -> p.toString().endsWith(".css")).toList()) {
+                    if (FOCUS_VISIBLE_SUPPRESSED.matcher(Files.readString(file)).find()) {
+                        found.add(file.toString());
+                    }
+                }
+            }
+        }
+        report("Stylesheets that remove the :focus-visible outline",
+                "holon-stack.md (Accessibility, WCAG 2.1 AA): keyboard users need a visible focus indicator. "
+                        + "Fix the framework style instead of hiding the outline.",
+                found);
+    }
+
+    @Test
+    void noFetchCallbackReadsTheWholeTable() throws IOException {
+        report("List data sources that read the whole table",
+                "holon-stack.md: a list is lazy. Bind .rows(service::fetch) to a service method that "
+                        + "uses findStableSlice(limit, offset, filter, sort); findAll(filter, sort) is only for "
+                        + "a set the filter keeps small, and never inside a fetch callback (JPA-031).",
+                matches(UNBOUNDED_FETCH, false));
+    }
+
+    @Test
+    void noSetItemsOutsideAFallback() throws IOException {
+        report("setItems(...) loads every row up front",
+                "holon-stack.md: use the screen builders' lazy rows/count. A component that really "
+                        + "needs setItems is a @Fallback with a reason (a small fixed set).",
+                matches(SET_ITEMS, true));
     }
 
     private static List<String> matches(Pattern pattern, boolean skipFallbackClasses)

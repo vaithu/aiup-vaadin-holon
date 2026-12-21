@@ -189,7 +189,7 @@ These rules hold for **every project**, whatever the use case text says about "w
 
 | Rule | Detail |
 |---|---|
-| **Sign-up success** | When the account has been created the sign-up view shows a **success notification on the sign-up page itself** (`NotificationUtil.notificationSuccess(...)`) and then **navigates to the sign-in screen** (`Navigator.get().navigateTo("sign-in")`). It does **not** render a separate "account ready" or "welcome" page, and it does **not** sign the user in |
+| **Sign-up success** | When the account has been created the sign-up view shows a **success notification on the sign-up page itself** (`Components.notification().text(...).success().open()`) and then **navigates to the sign-in screen** (`Navigator.get().navigateTo("sign-in")`). It does **not** render a separate "account ready" or "welcome" page, and it does **not** sign the user in |
 | **Sign-in is its own step** | Signing in always happens at the sign-in screen with the credentials the user just set. A sign-up never creates an authenticated session |
 | **Default landing page** | `/` leads to the sign-in screen. The sign-in view is the one public route every project has |
 | **Steps stay on one route** | The steps of a sign-up (form, code entry) are states of the one view, never routes of their own |

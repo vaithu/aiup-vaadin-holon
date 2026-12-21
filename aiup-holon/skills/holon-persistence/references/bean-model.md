@@ -218,8 +218,8 @@ StringProperty              STATUS     = PROPERTY_SET.propertyString("status");
 TemporalProperty<LocalDateTime> CREATED_AT = PROPERTY_SET.propertyTemporal("createdAt");
 BooleanProperty             ACTIVE     = PROPERTY_SET.propertyBoolean("active");
 
-// Fallback when no typed sub-type exists (e.g. BigDecimal):
-PathProperty<BigDecimal>    TOTAL      = PROPERTY_SET.property("total", BigDecimal.class);
+// BigDecimal is numeric too, so it is a NumericProperty as well (no PathProperty needed):
+NumericProperty<BigDecimal> TOTAL      = PROPERTY_SET.propertyNumeric("total");
 ```
 
 ---

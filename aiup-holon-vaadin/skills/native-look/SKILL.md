@@ -87,7 +87,7 @@ for phones only, using the framework's own APIs and leaving the desktop path unt
 | Desktop view | Native mobile view (from `SPEC.md`) | Holon / framework means |
 |---|---|---|
 | Grid or `ListingBundle` | Search, segmented filter or chips, grouped two-line rows with the key value right-aligned | `LitRendererBuilder.mobileListItem()`, the mobile grid column, `ViewMode` |
-| Master-detail | List screen, then a detail screen with hero, quick actions and grouped facts; back navigation | `EntityMasterDetailView` mobile mode, `Navigator` routes |
+| Master-detail | List screen, then a detail screen with hero, quick actions and grouped facts; back navigation | `EntityDetailView` phone presentation, `Navigator` routes |
 | Long form | Stepped form: grouped fields, one section at a time, save bar pinned at the bottom | `FormStepCard`, `EntityCreationForm`, `ResponsiveDiv` |
 | Dashboard | Large title, four KPI cards, one chart, lists that need action | `ResponsiveDiv` slots, CSS grid |
 

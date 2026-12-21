@@ -275,7 +275,8 @@ on entities, `equals`/`hashCode` on a generated id, N+1 association access insid
 When Holon offers more than one component for the same job, Skills MUST emit the
 preferred composite component below. The lower-level primitive is allowed **only** when
 the preferred bundle cannot express the requirement, and every such use MUST be preceded
-by `// FALLBACK: <preferred component> cannot express <thing>`.
+by `// FALLBACK: <preferred component> cannot express <thing>`. This applies to **Holon** primitives
+only; it never licenses raw Vaadin, a new component class or CSS (see *UI source* above: stop and ask).
 
 **A whole screen is declared with a screen builder** of `iyen-core` (the library's `AGENTS.md`): the list with
 `Components.entityList(...)`, the detail with `Components.entityDetail(...)`, the create/edit form with
@@ -285,9 +286,9 @@ tab or dialog). See `aiup-holon-vaadin` → `holon-vaadin-flow-ui/references/scr
 
 | UI concern | Preferred component | Do **not** use directly | Correct usage |
 |-----------|---------------------|-------------------------|---------------|
-| List screen | `Components.entityList(Bean.class, dataSource)` in an `EntityListView<Bean>` | `ListingBundle`, `PropertyListing`, `VerticalLayout` assembly | `static definition(service)` passed to `super(...)`; lazy `DataSource.fetch(offset, limit, ...)` |
-| Detail screen | `Components.entityDetail(listDefinition)` in an `EntityDetailView<Bean>` | hand-built layouts, in-place back swaps | `.lookup`, `.header`, `.hero`, `.panel`, `.tab`, `.editForm` |
-| Create / edit screen | `EntityFormDefinition` / `Components.entityForm(Bean.class, Bean::new)` in an `EntityFormView<Bean>` | `EntityFormPanel` for a whole screen, `PropertyForm`, `FormLayout` + `Input` fields | `.step(...)`, `.save(...)`, `.pages(...)` |
+| List screen | `Components.entityList(Bean.class)` in an `EntityListView<Bean>` | `ListingBundle`, `PropertyListing`, `VerticalLayout` assembly | override `define()`; lazy `.rows(service::fetch).count(service::count).positionOf(service::positionOf)` |
+| Detail screen | `Components.entityDetail(new <E>ListView(service).define())` in an `EntityDetailView<Bean>` | hand-built layouts, in-place back swaps | `.entityLookup`, `.header`, `.heroStrip`, `.panel`, `.tab`, `.editFormDefinition` (override `define()`) |
+| Create / edit screen | `Components.entityForm(Bean.class, Bean::new)` in an `EntityFormView<Bean>` | `EntityFormPanel` for a whole screen, `PropertyForm`, `FormLayout` + `Input` fields | override `defineShared()`; `.formStep(...)`, `.saveEntity(...)`, `.returnToList(...)` |
 | Data grid inside a screen part | `com.iyensoft.vaadin.flow.components.ListingBundle` | `PropertyListing` | `Components.listing(Bean.class)` (a `ListingBundleBuilder`; `ListingBundle` has no static `builder`) |
 | Form inside a screen part | `com.iyensoft.vaadin.flow.components.EntityFormPanel` | `PropertyForm`, `FormLayout` + individual `Input` fields | `EntityFormPanel.bean(Bean.class).build()` + `setBean()` / `getBean()` |
 
@@ -295,13 +296,14 @@ tab or dialog). See `aiup-holon-vaadin` → `holon-vaadin-flow-ui/references/scr
 > Both bind to a `BeanPropertySet<T>` and work with plain beans — never `PropertyBox`.
 
 > Colour is `Highlight.AccentColor` through one status map per entity; money, dates and initials go through `UIUtils`;
-> The list reads through `EntityListBuilder.DataSource<T>`; a feature service extends
-> `com.iyensoft.vaadin.flow.spring.EntityService<T>` from `com.iyensoft.vaadin:iyen-spring`.
+> The list reads through `.rows(...)`, `.count(...)` and `.positionOf(...)`, bound to a standalone Spring service over
+> `BeanDatastoreHelper` (there is no `EntityService` base class any more).
+> Nothing sits bare in a tab: a tab body is panels (a `KeyValueList`, a listing, the timeline each inside a `panel`).
 
 ### Form authoring rules
 
 **Rule 1 — Never assemble a form from `FormLayout` + `Input` fields.**
-A create / edit screen is an `EntityFormView` declared with `EntityFormDefinition` (screen builder). A form that is only a part of another screen uses `EntityFormPanel`. If neither can express a requirement, use a `// FALLBACK:` comment and fall back to `PropertyForm` — never to raw `FormLayout`.
+A create / edit screen is an `EntityFormView` declared with `EntityFormDefinition` (screen builder). A form that is only a part of another screen uses `EntityFormPanel`. If neither can express a requirement, use a `// FALLBACK:` comment and fall back to the Holon `PropertyForm`; if that cannot either, stop and ask — never raw `FormLayout`, never a new component.
 
 **Rule 2 — Validation lives on the bean, not in the UI.**
 All validation constraints (`@NotNull`, `@NotBlank`, `@Size`, `@Min`, `@Max`, `@Email`, etc.) are declared as Jakarta Bean Validation annotations on the domain bean. `EntityFormPanel` reads them automatically via `.autoRequiredIndicators(true)` and fires validation on save — do not add manual `.required(...)` / `.withValidator(...)` calls to individual inputs inside `EntityFormPanel`.
@@ -315,9 +317,10 @@ Never hard-code a list of `String` items (e.g. `"PENDING"`, `"APPROVED"`) direct
 
 ```java
 EntityFormPanel.bean(Customer.class)
-    .bind("industryId", Components.input.singleSelect(Long.class)
+    .bind("industryId", Input.singleSelect(Long.class)
         .label(Localizable.of("Industry", "customer.industry"))
-        .items(industryService.findAll(), Industry::getId, Industry::getName)
+        .items(industryNames.keySet())              // Map<Long, String> from the lookup service
+        .itemCaptionGenerator(industryNames::get)
         .build())
     .autoRequiredIndicators(true)
     .saveButton(btn -> btn.text(Localizable.of("Save", "action.save")),
@@ -327,7 +330,7 @@ EntityFormPanel.bean(Customer.class)
 
 > Exception: there are **no** code-owned enums for domain values — every categorical status,
 > type, category, or tier **must** come from a database lookup table (e.g. `order_status`,
-> `customer_tier`). Never use `Components.input.enumSelect` or Java enum types for domain values.
+> `customer_tier`). Never use an enum select input or Java enum types for domain values.
 > All choices a user can select must be stored in a table and loaded via a lookup service call.
 
 **Rule 4 — If no entity exists for a combobox value, create one.**
@@ -498,18 +501,23 @@ import jakarta.annotation.security.RolesAllowed;
 @Route(value = "orders", layout = MainLayout.class)
 public final class OrderListView extends EntityListView<Order> {
 
+    private final OrderService service;
+
     public OrderListView(OrderService service) {
-        super(definition(service));
+        this.service = service;
     }
 
-    /** Shared with the detail (master pane) and the form (back target). */
-    static EntityListBuilder<Order> definition(OrderService service) {
-        return Components.entityList(Order.class, service)   // service implements EntityListBuilder.DataSource<Order>
+    /** Shared with the detail (master pane, via `new OrderListView(service).define()`) and the form (back target). */
+    @Override
+    protected EntityListBuilder<Order> define() {
+        return Components.entityList(Order.class)
+                .rows(service::fetch)                 // (offset, limit, text, filter, sort) -> Stream<Order>
+                .count(service::count)
+                .positionOf(service::positionOf)
                 .route(OrderListView.class)
                 .detail(OrderDetailView.class)
                 .title("Orders")
-                .columns("number", "customerName", "status")
-                .create("New order", OrderFormView.definition(service));
+                .create("New order", new OrderFormView(service).defineShared());
     }
 }
 ```
@@ -518,7 +526,7 @@ public final class OrderListView extends EntityListView<Order> {
 // A form that is only part of another screen (not a whole create/edit screen)
 import com.iyensoft.vaadin.flow.components.EntityFormPanel;
 
-// FALLBACK: no screen builder for an input group inside a tab
+// inside a tab, a panel hosts it (never bare in the tab)
 EntityFormPanel<Order> form = EntityFormPanel.bean(Order.class).build();
 form.setBean(existingOrder);            // populate from bean
 Order updated = form.getBean();         // read back
@@ -526,7 +534,7 @@ Order updated = form.getBean();         // read back
 
 ```java
 // Input component
-Input<String> nameInput = Components.input.string()
+Input<String> nameInput = Input.string()
     .label("Customer Name")
     .required()
     .build();
@@ -769,7 +777,8 @@ Generated code MUST follow these principles in addition to the stack rules above
 
 - [ ] No `PropertyBox` in emitted code (grep: `PropertyBox`)
 - [ ] Services use `BeanDatastoreHelper<T>` for all persistence; raw `Datastore` / `BeanDatastore` chains only when `BeanDatastoreHelper` has no equivalent (with `// FALLBACK:` comment)
-- [ ] A `<Entity>Model` interface exists per bean with `BeanPropertySet` + typed property constants (`NumericProperty`, `StringProperty`, `TemporalProperty`, `BooleanProperty`, or `PathProperty<T>` as fallback); no raw string property names in service code
+- [ ] A `<Entity>Model` interface exists per bean with `BeanPropertySet` + typed property constants (`NumericProperty`, `StringProperty`, `TemporalProperty`, `BooleanProperty`; `PathProperty<T>` only for a type none of them covers); no raw string property names in service code
+- [ ] No column, table or property name as a string literal outside the `<Entity>Model` interface (`DataTarget.named`, `DataPath.create`, `PathProperty.create`, `.property("...")` in a service, query, test or security provider): use the Model constants (`BillModel.TARGET`, `BillModel.STATUS`)
 - [ ] Every `PropertySet` that is used with the Datastore (query projections, listings) declares `.withIdentifier(ID)` — UI-only subsets (FORM) are exempt
 - [ ] List, detail and create/edit screens use the screen builders (`Components.entityList/entityDetail/entityForm`); data grids inside a screen part use `ListingBundle`; bare `PropertyListing` only with a `// FALLBACK:` justification (grep: `PropertyListing`)
 - [ ] Every `ListingBundle` calls `.emptyState()` or `.emptyState(customEmpty)` so a meaningful UI is shown when the app is first opened with no data (grep: `emptyState`)
