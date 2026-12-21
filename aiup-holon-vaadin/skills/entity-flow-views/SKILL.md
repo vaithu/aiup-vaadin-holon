@@ -112,7 +112,9 @@ Where the skill leaves a choice, apply these in order; ask the user only if a ru
   ("Status", "Class", "Expires", "Hired"); dates with `UIUtils.formatDate`.
 - **One view holds everything about the item.** Every bean field is shown somewhere in the detail, grouped by
   category. Overview = hero + two panels: "<E>" (identity: name, status) and "Contact" (phone, email). Then one `tab`
-  per further category, each a `Components.keyValueList().asFields()` of that category's fields. Driver: **Licence**
+  per further category, each a `Components.keyValueList().asFields()` of that category's fields, **wrapped in a panel
+  whose header carries the block's actions, never under the list**; the same for a child-row table (`ListingBundle`)
+  and the Activity timeline: every tab body is panels, never a bare component (see the rule table). Driver: **Licence**
   (number, class, expires), **Employment** (hired, notes). Another entity: one tab per subject (Vehicle:
   Specification, Usage, Purchase), 2-5 fields each; a related entity (child rows) is its own tab with a lazy table.
   **Activity** is always last. A field appears in exactly one panel or tab (hero and header may repeat it). Tab labels
@@ -207,6 +209,7 @@ Tested on Vehicle (no status, 11 inputs). Apply these in place of the status rul
 | One tone per status | `STATUS_TONES` map; badge via the same map (`Variant` is derived, ERROR -> DANGER). A status with no entry is neutral on purpose. |
 | Placeholders fit 320 px | `searchPrompt("Search drivers")`: at most about 15 characters; the long form clips at 320. |
 | Numbers align | Format with `UIUtils` (`formatMoney`, `formatDateShort`, `formatUnits`, `initials`); never concatenate numbers by hand. |
+| Nothing sits bare in a tab | A tab body holds one or more panels, never a component directly: not a `keyValueList`, not a `ListingBundle`/lazy table, not the activity timeline. A tab may carry several components, so each one gets its own `panel("<Title>", ...)`. Any action for that block ("Edit", "Add") goes in the **panel header** (right-aligned on the title row), never as a link or button below the content. The same holds for a `keyValueList` in a sheet. |
 | One date format per screen | Use `UIUtils.formatDate` everywhere on the detail (hero, panels, timeline); `formatDateShort` only in phone list metrics. |
 | First row above the fold | The phone shows the one-line `subtitle` summary, not the KPI cards (`stats` is desktop only). |
 | Short, scannable metrics | At most two `MediaMetric`s per row, plain values ("30 May"), the label is shown by the framework. |

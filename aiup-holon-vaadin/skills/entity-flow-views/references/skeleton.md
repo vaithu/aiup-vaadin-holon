@@ -124,6 +124,10 @@ public final class <E>DetailView extends EntityDetailView<<E>> {
 Every bean field is shown in exactly one panel or tab (hero and header may repeat a field): Overview = identity and
 contact, one tab per other category, Activity last.
 
+Nothing sits bare in a tab: a `keyValueList`, a `ListingBundle` or lazy table, and the Activity timeline are each
+wrapped in a panel, because a tab may hold several components. The block's actions (Edit, Add) sit in the panel header,
+never under the content. A tab helper returns panel(s), not a bare component.
+
 ## Form
 
 ```java
